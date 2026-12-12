@@ -10,25 +10,25 @@ Browser tool for one Bangkok zone: draw any-shaped plot on a map, pick road + bu
 - Late window closes: 2026-12-14 19:18:30 IST (late submissions are recorded as late)
 
 ## 3. Current status
-- 2026-12-12: SKELETON LIVE at https://bangkok-plot-envelope-tau.vercel.app (Vercel prod, deployed via `npx vercel deploy --prod`; not yet auto-deploying on push). Repo (public): https://github.com/BinaryBard27/bangkok-plot-envelope
-- Live check (Playwright, tests/smoke.mjs): HTTP 200, 21 3D buildings (tallest 107 m), 4-corner test polygon = 41,714.4 m2 / 10,428.6 sq wah; independent shoelace area 41,714.3 m2; no console errors.
-- Verified locally (vite preview + Playwright, tests/smoke.mjs): map loads at Soi Ratchadaphisek 19, OpenFreeMap `building-3d` extrusions render (21 in view, tallest 107 m), a 4-corner test polygon drew and the panel showed m2 / sq wah / rai-ngan-wah; no console errors. Vitest 2/2 pass.
-- Secret scan: no 32+ char tokens in committed files; BRIEF.md is gitignored (user decision).
-- Research (RULES.md): 2013 plan in force. y8 FAR6/OSR5%, y9 FAR7/OSR4.5%, y10 FAR8/OSR4%. Example plot ~3,488 m2, y9 (listing-sourced). MR33 cl.2 road rule; MR55 setbacks/height; BCO 2544.
-- BLOCKED: example soi right-of-way unmeasured; BMA ordinance amendments unchecked.
-- Access key: NOT stored in any file. The personal brief PDF URL contains the key — keep it out of files too.
+- LIVE: https://bangkok-plot-envelope-tau.vercel.app · repo (public): https://github.com/BinaryBard27/bangkok-plot-envelope
+- 2026-12-12: ALLOWED-SPACE ENGINE live. Inputs: drawn plot, road edge (click; default = first edge drawn), W, zone y8/y9/y10, type condo, 3D view case. Output: translucent 3D tiers + rules table (low-rise vs high-rise columns, clause per row) + open-space table + floor list.
+- Verified on the live URL (tests/e2e-engine.mjs, Playwright): illustrative 3,506 m2 plot on Soi Ratchada 19, frontage 61.9 m. W 8 -> LOW-RISE 9,999 m2, 5 floors (high-rise fails MR33 cl.2). W 10 -> HIGH-RISE 24,544 m2 (FAR 7.00), 12 floors, envelope top 120 m. Edge click works. No console errors. Screenshots in docs/screenshots/.
+- Timing: engine median 1.2 ms / p95 3.8 ms (Node, 200 runs). Browser full update median 18-41 ms, max 91-174 ms in headless software-GL on this low-memory laptop (one run > 100 ms).
+- Unit tests: 16 pass (10 plot shapes, rule bands, open space, timing).
+- NOT done: Vercel <-> GitHub auto-deploy (needs the Vercel GitHub app installed by the user in a browser); deploys are via `npx vercel deploy --prod`.
+- Road W default 8 m is a PLACEHOLDER: user's measured soi width not given yet.
+- Access key: NOT stored in any file. BRIEF.md gitignored.
 
 ## 4. Architecture
-- Vite 8 + TypeScript, no framework. MapLibre GL 6 (setWorkerUrl needed, see LESSONS) + OpenFreeMap "liberty" style; terra-draw 1.x + maplibre adapter; @turf/area, @turf/kinks.
-- Files: index.html (panel), src/main.ts (map, draw, panel), src/area.ts (+ area.test.ts), src/style.css, tests/smoke.mjs.
-- Run: `npm run dev` / `npm test` / `npm run build && npm run preview`; smoke: `node tests/smoke.mjs <url> <outdir>`.
-- Deploy: static Vite build on Vercel (`npx vercel --prod`), repo on GitHub (gh at C:\Program Files\GitHub CLI\gh.exe).
-- Planned (TECH-PLAN): deck.gl for envelope slices, Clipper2 for setback strips, compute() pure function.
+- Vite 8 + TS. MapLibre GL 6 (setWorkerUrl, see LESSONS) + OpenFreeMap liberty (OSM heights). terra-draw 1.x. @turf/area + kinks for the plot box. clipper-lib (integer mm) for setback booleans.
+- src/engine/rules.ts (numbers + clauses), geom.ts (frame, capsules, road band, Clipper difference), envelope.ts (compute(): both cases, tiers, open space fixed-point, GFA caps), *.test.ts.
+- src/main.ts (map, draw, inputs, layers 'envelope-3d' fill-extrusion + 'road-edge-line'), src/panel.ts (verdict + tables).
+- Run: npm run dev / npm test / npm run build. E2E: node tests/e2e-engine.mjs <url> <outdir>. Deploy: npx vercel deploy --prod --yes.
 
 ## 5. Next 3 steps
-1. Optional: connect the Vercel project to the GitHub repo so pushes auto-deploy (`npx vercel git connect`).
-2. TECH-PLAN spikes: deck.gl overlay + Clipper2 per-edge strips; OSM vs Overture heights.
-3. compute() + Vitest, then envelope slices on the map, inputs (zone, road edges, ROW).
+1. User: measured soi W -> set default; install Vercel GitHub app for auto-deploy.
+2. BCO cl.52(6) 12 m front open space / cl.53 alternative (in RULES, not yet in engine).
+3. Concept designs (>= 2) with pass/fail checklists (brief requirement), then submission doc.
 
 ## 6. Open questions / risks
 - Transcripts required from THIS session (the start session) through research/planning — keep it exportable; no coding sessions needed.
