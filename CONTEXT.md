@@ -11,24 +11,24 @@ Browser tool for one Bangkok zone: draw any-shaped plot on a map, pick road + bu
 
 ## 3. Current status
 - LIVE: https://bangkok-plot-envelope-tau.vercel.app · repo (public): https://github.com/BinaryBard27/bangkok-plot-envelope
-- 2026-12-12: ALLOWED-SPACE ENGINE live. Inputs: drawn plot, road edge (click; default = first edge drawn), W, zone y8/y9/y10, type condo, 3D view case. Output: translucent 3D tiers + rules table (low-rise vs high-rise columns, clause per row) + open-space table + floor list.
-- Verified on the live URL (tests/e2e-engine.mjs, Playwright): illustrative 3,506 m2 plot on Soi Ratchada 19, frontage 61.9 m. W 8 -> LOW-RISE 9,999 m2, 5 floors (high-rise fails MR33 cl.2). W 10 -> HIGH-RISE 24,544 m2 (FAR 7.00), 12 floors, envelope top 120 m. Edge click works. No console errors. Screenshots in docs/screenshots/.
-- Timing: engine median 1.2 ms / p95 3.8 ms (Node, 200 runs). Browser full update median 18-41 ms, max 91-174 ms in headless software-GL on this low-memory laptop (one run > 100 ms).
-- Unit tests: 16 pass (10 plot shapes, rule bands, open space, timing).
-- NOT done: Vercel <-> GitHub auto-deploy (needs the Vercel GitHub app installed by the user in a browser); deploys are via `npx vercel deploy --prod`.
-- Road W default 8 m is a PLACEHOLDER: user's measured soi width not given yet.
-- Access key: NOT stored in any file. BRIEF.md gitignored.
+- 2026-12-12 ~13:00: DESIGNS + CHECKLISTS + BUILDING TYPES live. Inputs: plot, road edge (click), W (8 m PLACEHOLDER), zone, type condo/office/hotel, floor-to-floor (3.2 m), station distance (auto from OSM, editable), allowed-space view.
+- Three designs as tabs (podium + tower, single slab, courtyard/L), floors in 3D (teal pass / red fail), checklist per design re-measured independently (check.ts).
+- Verified on the live URL in headed Chrome (tests/e2e-designs.mjs --headed): illustrative 3,506 m2 plot. W 10: all 3 pass; tower 19 F 60.8 m 24,544 m2 FAR 7.00; slab 7 F 22.4 m 9,988 m2; courtyard 13 F 41.6 m 24,544 m2. W 8: tower FAILS "Road access (high-rise / XL)" (red), slab + courtyard pass. Office y8 + far station + W 8 -> capped 1,000 m2; hotel far + W 8 -> 80 rooms ~4,267 m2. No console errors. Screenshots: docs/screenshots/live-design-*.png.
+- Load (headed Chrome, live, empty cache): app ready (draw tool + inputs) 0.6-1.9 s; map fully loaded 2.1-3.7 s; warm reload ready 0.3-0.5 s. Full update median 12.7 ms / p95 34 ms (Node).
+- Tests: 30 unit tests pass (shapes, designs incl. naive 36 m box failing the height plane, types, perf).
+- NOT done: Vercel <-> GitHub auto-deploy (user must install the Vercel GitHub app); soi W unmeasured; OSM buildings on the plot still drawn.
+- Access key: NOT in any file. BRIEF.md gitignored.
 
 ## 4. Architecture
-- Vite 8 + TS. MapLibre GL 6 (setWorkerUrl, see LESSONS) + OpenFreeMap liberty (OSM heights). terra-draw 1.x. @turf/area + kinks for the plot box. clipper-lib (integer mm) for setback booleans.
-- src/engine/rules.ts (numbers + clauses), geom.ts (frame, capsules, road band, Clipper difference), envelope.ts (compute(): both cases, tiers, open space fixed-point, GFA caps), *.test.ts.
-- src/main.ts (map, draw, inputs, layers 'envelope-3d' fill-extrusion + 'road-edge-line'), src/panel.ts (verdict + tables).
-- Run: npm run dev / npm test / npm run build. E2E: node tests/e2e-engine.mjs <url> <outdir>. Deploy: npx vercel deploy --prod --yes.
+- Vite 8 + TS. MapLibre GL 6 (setWorkerUrl) + OpenFreeMap liberty (OSM heights). terra-draw 1.x. clipper-lib (integer mm). @turf/area + kinks.
+- src/engine: rules.ts (numbers + clauses + landUse per type), geom.ts (frame, capsules, road band, Clipper diff/intersect/offset, segSegDist), envelope.ts (compute: low/high cases, tiers, open space, caps), designs.ts (3 generators), check.ts (independent checklist), *.test.ts.
+- src/main.ts (map, draw, inputs, layers envelope-3d / design-3d / road-edge-line, perf marks gm:*), src/panel.ts (rules table, tabs, checklist), src/data/stations.ts.
+- Run: npm run dev / npm test / npm run build. E2E: node tests/e2e-designs.mjs <url> <dir> [--headed]; node tests/e2e-engine.mjs; node tests/perf-headed.mjs <url>. Deploy: npx vercel deploy --prod --yes.
 
 ## 5. Next 3 steps
-1. User: measured soi W -> set default; install Vercel GitHub app for auto-deploy.
-2. BCO cl.52(6) 12 m front open space / cl.53 alternative (in RULES, not yet in engine).
-3. Concept designs (>= 2) with pass/fail checklists (brief requirement), then submission doc.
+1. User: measured soi W; install Vercel GitHub app; review design choices in DECISIONS (2026-12-12 user-away block).
+2. Submission doc (BRIEF.md 5, 7 parts) — the user writes it; agent can prepare facts/screens.
+3. Polish: hide OSM buildings on the plot, BCO cl.52(6) front open space, URL-hash state.
 
 ## 6. Open questions / risks
 - Transcripts required from THIS session (the start session) through research/planning — keep it exportable; no coding sessions needed.

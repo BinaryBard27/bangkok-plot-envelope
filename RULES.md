@@ -173,3 +173,29 @@ Notation: A = plot (land) area. GFA = total floor area, all floors of all buildi
 **Required open space = max(O1, O2, O3, O4).** Permeable ground required = 0.5 × O1.
 - MR33 and MR55 count pools, outdoor parking and structures ≤ 1.20 m high with no cover as ที่ว่าง. The city plan's base is uncovered ground. v1 counts open space conservatively as **plot area − ground-floor building footprint**, and the user can mark part of it as hardscape (the permeable check).
 - Worked check, ย.9, A = 3,488 m², full FAR 7 (GFA 24,416 m²): O1 = 1,099 m²; O2 = O4 = 1,046 m²; O3 = 0.3 × Fmax. With a 1,500 m² floor plate, O3 = 450 m². **O1 governs (1,099 m²)** → max footprint about 2,389 m² (68 %). At lower FAR, O4 (30 % of land) governs. That is why all of them must be computed and the maximum taken.
+
+---
+
+## Building types: office and hotel limits in the brown zones (read 2026-12-12)
+
+Source: the 2013 plan gazette text (ASA copy, see row 2 at the top), cl.15–17, prohibited-use lists. Read from the PDF text (PyMuPDF extraction), not from summaries. "พื้นที่ประกอบการ" (operating area) is approximated in the tool by total floor area, which is conservative.
+
+| Zone | Hotels | Offices | Clause |
+|---|---|---|---|
+| ย.8 | > **50 rooms** prohibited unless on a road with right-of-way ≥ **16 m** or within **500 m** of a mass-transit station | > 1,000 m² prohibited, except: ≤ 2,000 m² if ROW ≥ 12 m or station ≤ 500 m; ≤ 5,000 m² if ROW ≥ 16 m or station; ≤ 10,000 m² if ROW ≥ 30 m or station. **> 10,000 m² always prohibited** | cl.15 (8), (12) |
+| ย.9 | > **80 rooms** prohibited unless ROW ≥ **12 m** or station ≤ 500 m | > **10,000 m²** prohibited unless ROW ≥ **16 m** or station ≤ 500 m | cl.16 (8), (10) |
+| ย.10 | > **80 rooms** prohibited unless ROW ≥ **12 m** or station ≤ 500 m | > **10,000 m²** prohibited unless ROW ≥ **12 m** or station ≤ 500 m | cl.17 (8), (10) |
+
+Commercial use (cl.15 (11), cl.16 (9), cl.17 (9)) has its own 5,000 / 10,000 m² tiers; not modelled (no "retail" type in v1).
+
+Station distance: the clause says "ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน". The tool measures from the OSM station node to the nearest point of the plot boundary. MRT Ratchadaphisek (OSM node 13.7990048, 100.5745559) is ~76 m from the illustrative example plot, so the exceptions apply there.
+
+## Open space for non-residential buildings (read 2026-12-12)
+
+| Rule | Residential | Non-residential (office, hotel: commercial / public / other) | Source |
+|---|---|---|---|
+| MR33 cl.6 (high-rise / XL) | (1) 30 % of land | (2) **10 % of land**; 30 % if part is residential | ASA consolidated MR33 |
+| MR55 cl.33 | (1) 30 % of largest floor | (2) **10 % of largest floor** | ASA consolidated MR55 |
+| BCO 2544 cl.52 | (1) 30 % of land | (2) **10 % of land** | ASA copy of the ordinance |
+
+Hotel classified as non-residential (not "อาคารอยู่อาศัย"); see DECISIONS.md.

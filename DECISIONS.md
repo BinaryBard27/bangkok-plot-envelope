@@ -117,3 +117,19 @@ Format per entry: Decision · Options considered · Why · What I'd do with more
 
 ## 2026-12-12 — Example plot for testing is illustrative
 - The listing gives only the area (~872 sq wah). The e2e test draws a 62 × 56.3 m plot on the north side of the soi way (OSM 256832946), ≈ 3,490 m². It is not the surveyed boundary.
+
+## 2026-12-12 (user away until 13:00) — calls made without the user
+- **Soi width W:** 8 m placeholder (user instruction). Still labelled "not measured" in the UI.
+- **Height-plane question (36 m tower at W 10):** answered with tests, not argument. The allowed space checks each floor's top against 2(W + s) floor by floor, so the 11th/12th floors were already stepped back. New: a checker (check.ts) re-measures designs independently; a test builds a naive 36 m box at the 6 m setback and confirms it FAILS ("limit 32.0 m"); every generated design is asserted floor-by-floor against H ≤ 2(W + s).
+- **Floor-to-floor height:** input, default 3.2 m (user). Low-rise case = floors whose top < 23 m (7 × 3.2 = 22.4 m).
+- **Designs** (generated, not hand-modelled; sized from the allowed space, FAR / use caps and open space):
+  1. Podium + tower: always uses the high-rise allowed space, 4-floor podium (≤ max coverage and ≤ half the floor-area cap), tower plate ≈ 0.3 × plot (400–1,500 m²) at the back of the plot, where the height plane allows most. When the road test fails it is still shown, in red. That is the deliberate "fails a rule" case.
+  2. Single slab: low-rise allowed space, a bar along the road with the depth that spreads the < 10,000 m² cap over the low-rise floors.
+  3. Courtyard (or L-block on small plots): governing case; wings 16→9 m around a courtyard from an inward offset; L-block cuts the back corner if no courtyard fits.
+  A floor that would pass the floor-area cap is trimmed from the back and becomes the top floor.
+- **Checklist is independent of the generator:** it re-measures floor polygons (exact segment-to-segment setback distances, per-floor height plane, open space = plot − ground floor) and compares the re-measured total to the generator's stated total ("floor areas add up").
+- **Building types:** condo / office / hotel. City-plan limits per type from the gazette text (RULES.md "Building types"). Office/hotel use the 10 % open-space rules (MR33 cl.6(2), MR55 cl.33(2), BCO cl.52(2)). Hotel treated as non-residential. Hotel rooms estimated from floor area (32 m² net per key, 60 % efficiency ≈ 53 m² gross per room). Operating area ≈ total floor area (conservative). Retail/commercial not modelled.
+- **Station distance:** automatic from 13 OSM station nodes bundled in src/data/stations.ts (nearest point of the plot), editable. The 500 m exception is why office/hotel caps do not bite on the example plot (76 m from MRT Ratchadaphisek); the e2e test forces 2,000 m to show the caps working.
+- **Geometry library unchanged** (Clipper). Bisection steps cut from 30 to 16 (≈ 5 mm on a 300 m range) for speed: full update median 12.7 ms, p95 34 ms in Node.
+- **Allowed space drawn at 10 % opacity** under the design floors, so designs read clearly; a "Hide" option was added.
+- **Not done / known gaps:** existing OSM buildings standing on the drawn plot are still drawn (MapLibre's `within` filter does not take polygons); BCO cl.52(6) 12 m front open space still not modelled; parking, EIA, FAR bonuses out of scope.

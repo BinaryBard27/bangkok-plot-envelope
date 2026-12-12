@@ -29,7 +29,7 @@ const box = await page.locator('#map canvas').boundingBox();
 const px = await page.evaluate((cs) => cs.map((c) => { const p = window.__map.project(c); return [p.x, p.y]; }), corners);
 for (const [x, y] of [...px, px[0]]) { await page.mouse.move(box.x + x, box.y + y, { steps: 3 }); await page.mouse.click(box.x + x, box.y + y); await page.waitForTimeout(250); }
 await page.waitForTimeout(800);
-await page.evaluate(([c]) => window.__map.jumpTo({ center: [c[0] + 0.0002, c[1] - 0.0006], zoom: 16.9, pitch: 62, bearing: -25 }), [mid]);
+await page.evaluate(([c]) => window.__map.jumpTo({ center: c, zoom: 17.5, pitch: 55, bearing: 30 }), [mid]); // looks past the existing OSM buildings on the site
 
 const summary = () => page.evaluate(() => {
   const { designs, checks } = window.__designs();
