@@ -10,7 +10,8 @@ Browser tool for one Bangkok zone: draw any-shaped plot on a map, pick road + bu
 - Late window closes: 2026-12-14 19:18:30 IST (late submissions are recorded as late)
 
 ## 3. Current status
-- 2026-12-12 ~08:50 IST: SKELETON BUILT and committed locally (git, branch main, 1 commit). Not pushed, not deployed yet: waiting for the user's `gh auth login` and `npx vercel login`.
+- 2026-12-12: SKELETON LIVE at https://bangkok-plot-envelope-tau.vercel.app (Vercel prod, deployed via `npx vercel deploy --prod`; not yet auto-deploying on push). Repo (public): https://github.com/BinaryBard27/bangkok-plot-envelope
+- Live check (Playwright, tests/smoke.mjs): HTTP 200, 21 3D buildings (tallest 107 m), 4-corner test polygon = 41,714.4 m2 / 10,428.6 sq wah; independent shoelace area 41,714.3 m2; no console errors.
 - Verified locally (vite preview + Playwright, tests/smoke.mjs): map loads at Soi Ratchadaphisek 19, OpenFreeMap `building-3d` extrusions render (21 in view, tallest 107 m), a 4-corner test polygon drew and the panel showed m2 / sq wah / rai-ngan-wah; no console errors. Vitest 2/2 pass.
 - Secret scan: no 32+ char tokens in committed files; BRIEF.md is gitignored (user decision).
 - Research (RULES.md): 2013 plan in force. y8 FAR6/OSR5%, y9 FAR7/OSR4.5%, y10 FAR8/OSR4%. Example plot ~3,488 m2, y9 (listing-sourced). MR33 cl.2 road rule; MR55 setbacks/height; BCO 2544.
@@ -25,7 +26,7 @@ Browser tool for one Bangkok zone: draw any-shaped plot on a map, pick road + bu
 - Planned (TECH-PLAN): deck.gl for envelope slices, Clipper2 for setback strips, compute() pure function.
 
 ## 5. Next 3 steps
-1. User logs in to gh + vercel -> create public repo, push, deploy, re-run smoke test on the live URL.
+1. Optional: connect the Vercel project to the GitHub repo so pushes auto-deploy (`npx vercel git connect`).
 2. TECH-PLAN spikes: deck.gl overlay + Clipper2 per-edge strips; OSM vs Overture heights.
 3. compute() + Vitest, then envelope slices on the map, inputs (zone, road edges, ROW).
 
