@@ -25,6 +25,8 @@ const corners = [[lonW, lat0], [lonE, lat0], [lonE, lat0 + dLat], [lonW, lat0 + 
 const mid = [(lonW + lonE) / 2, lat0 + dLat / 2];
 await page.evaluate(([c]) => window.__map.jumpTo({ center: c, zoom: 17.2, pitch: 0, bearing: 0 }), [mid]);
 await page.waitForTimeout(1200);
+await page.click('#btn-draw'); // the example plot is preloaded: start a fresh drawing like a client would
+await page.waitForTimeout(200);
 const box = await page.locator('#map canvas').boundingBox();
 const px = await page.evaluate((cs) => cs.map((c) => { const p = window.__map.project(c); return [p.x, p.y]; }), corners);
 for (const [x, y] of [...px, px[0]]) { await page.mouse.move(box.x + x, box.y + y, { steps: 3 }); await page.mouse.click(box.x + x, box.y + y); await page.waitForTimeout(250); }

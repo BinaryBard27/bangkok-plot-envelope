@@ -2,7 +2,7 @@
 html, body { margin: 0; height: 100%; }
 body { display: flex; }
 #map { flex: 1; height: 100vh; position: relative; }
-#panel { width: 440px; flex-shrink: 0; height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 18px 18px 12px; background: #fbfaf7; border-right: 1px solid #e5e1d8; display: flex; flex-direction: column; gap: 14px; }
+#panel { width: clamp(440px, 36vw, 520px); flex-shrink: 0; height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 18px 18px 12px; background: #fbfaf7; border-right: 1px solid #e5e1d8; display: flex; flex-direction: column; gap: 14px; }
 h1 { font-size: 18px; margin: 0; }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #6b665c; margin: 0 0 8px; }
 section { display: flex; flex-direction: column; gap: 8px; }
@@ -80,3 +80,6 @@ table.check tr.info th { border-left: 3px solid #cfc8ba; }
 .answer-design.pass { border-left: 4px solid #1b7a3a; } .answer-design.fail { border-left: 4px solid #b00020; }
 .answer-design:empty { display: none; }
 #legend { font-size: 11.5px; }
+table.check th:first-child { width: 24%; }
+table.check td.clause { width: 17%; }
+table.check td.status { width: 9%; }

@@ -144,8 +144,8 @@ export function checkDesign(d: Design, raw: Inputs, r: Result): CheckResult {
     const needFront = floors.length > 3 ? 12 : 6;
     const pass526 = minRoad >= needFront - TOL && frontage >= P / 6;
     add('Front open space',
-      `cl.53: road-side wall ≤ 20 m from the road and > 1/8 of perimeter (${n(P / 8, 1)} m); else cl.52(6): ≥ ${needFront} m deep front space`,
-      pass53 ? `road-side wall ${n(facing, 1)} m within 20 m (cl.53 applies)` : `road-side wall ${n(facing, 1)} m; front space ${n(minRoad, 1)} m deep, frontage ${n(frontage, 1)} m vs ${n(P / 6, 1)} m`,
+      `road-side wall ≤ 20 m from road, > ${n(P / 8, 1)} m (1/8 perimeter); or front space ≥ ${needFront} m deep`,
+      pass53 ? `road-side wall ${n(facing, 1)} m (cl.53 applies)` : `road-side wall ${n(facing, 1)} m; front space ${n(minRoad, 1)} m deep; frontage ${n(frontage, 1)} m vs ${n(P / 6, 1)} m needed`,
       'BCO 2544 cl.52(6) / cl.53', pass53 || pass526);
   }
 

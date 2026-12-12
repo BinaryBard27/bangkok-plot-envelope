@@ -198,4 +198,39 @@ Station distance: the clause says "ภายในระยะ 500 เมตร 
 | MR55 cl.33 | (1) 30 % of largest floor | (2) **10 % of largest floor** | ASA consolidated MR55 |
 | BCO 2544 cl.52 | (1) 30 % of land | (2) **10 % of land** | ASA copy of the ordinance |
 
-Hotel classified as non-residential (not "อาคารอยู่อาศัย"); see DECISIONS.md.
+~~Hotel classified as non-residential~~ **Corrected 2026-12-12 evening: hotels now use the 30 % rules** (see below).
+
+## Re-check 2026-12-12 evening: exact Thai text of the station exemption and the 10 % open space
+
+Quoted from the PyMuPDF extraction of the ASA copies. The MR33/MR55/BCO PDFs have a broken font map (e.g. "4" for ่, "3" for ้, "+" for ี่); those characters are restored by hand below, the words and numbers are unchanged.
+
+**(a) 500 m station exemption: 2013 plan, ย.9 = cl.16 (ข้อ ๑๖), items (8) and (10):**
+> (๘) โรงแรมตามกฎหมายว่าด้วยโรงแรมที่มีจํานวนห้องพักเกิน ๘๐ ห้อง เว้นแต่ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า ๑๒ เมตร หรือตั้งอยู่ภายในระยะ ๕๐๐ เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน
+> (๑๐) สํานักงานที่มีพื้นที่ประกอบการเกิน ๑๐,๐๐๐ ตารางเมตร เว้นแต่ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า ๑๖ เมตร หรือตั้งอยู่ภายในระยะ ๕๐๐ เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน
+
+ย.8 = cl.15 (8) hotels > 50 rooms (ROW ≥ 16 m or 500 m), (12)(ก)(ข)(ค) offices 1,000–2,000 / 2,000–5,000 / 5,000–10,000 m² (ROW ≥ 12 / 16 / 30 m or 500 m); nothing over 10,000 m² is excepted. ย.10 = cl.17 (8) hotels > 80 rooms (ROW ≥ 12 m or 500 m), (10) offices > 10,000 m² (ROW ≥ 12 m or 500 m).
+
+**What it exempts:** only the item in the prohibited-use list ("ห้ามใช้ประโยชน์ที่ดินเพื่อกิจการ… เว้นแต่…"). It does **not** change FAR, OSR, setbacks, the height plane, or the MR33 cl.2 road-width test for high-rise / extra-large buildings (a different law). The engine already applied it only to the use cap (`landUse()` in rules.ts) — confirmed, no change. Separate station-related FAR bonuses (cl.54: +20 % for public buildings within 500 m that add public parking) exist and are not modelled.
+
+**(b) 10 % open space for non-residential buildings:**
+> MR33 ข้อ 6 อาคารสูงหรืออาคารขนาดใหญ่พิเศษต้องมีที่ว่างไม่น้อยกว่าอัตราส่วนดังต่อไปนี้ (1) อาคารที่อยู่อาศัยต้องมีที่ว่างไม่น้อยกว่าร้อยละ 30 ของพื้นที่ดินที่ใช้เป็นที่ตั้งอาคาร (2) อาคารพาณิชย์ โรงงาน อาคารสาธารณะ และอาคารอื่นที่ไม่ได้ใช้เป็นที่อยู่อาศัยต้องมีที่ว่างไม่น้อยกว่าร้อยละ 10 ของพื้นที่ดินที่ใช้เป็นที่ตั้งอาคาร **แต่ถ้าอาคารนั้นใช้เป็นที่อยู่อาศัยรวมอยู่ด้วยต้องมีที่ว่างตาม (1)**
+
+> MR55 ข้อ 33 (2) ห้องแถว ตึกแถว อาคารพาณิชย์ โรงงาน อาคารสาธารณะ และอาคารอื่นซึ่งไม่ได้ใช้เป็นที่อยู่อาศัย ต้องมีที่ว่างไม่น้อยกว่า 10 ใน 100 ส่วน ของพื้นที่ชั้นใดชั้นหนึ่งที่มากที่สุดของอาคาร **แต่ถ้าอาคารดังกล่าวใช้เป็นที่อยู่อาศัยด้วยต้องมีที่ว่างตาม (1)**
+
+> BCO 2544 ข้อ 52 (2) ห้องแถว ตึกแถว อาคารพาณิชย์ โรงงาน อาคารสาธารณะและอาคารอื่น ซึ่งไม่ได้ใช้เป็นที่อยู่อาศัย ต้องมีที่ว่างไม่น้อยกว่า 10 ใน 100 ส่วนของพื้นที่ที่ดิน **แต่ถ้าอาคารนั้นใช้เป็นที่อยู่อาศัยด้วยต้องมีที่ว่างตาม (1)**
+
+Definitions (MR55 cl.1, BCO cl.4(109), (112)): "อาคารสาธารณะ … เช่น โรงมหรสพ หอประชุม **โรงแรม** โรงพยาบาล …"; "อาคารอยู่อาศัย หมายความว่า อาคารซึ่งโดยปกติบุคคลใช้อยู่อาศัยได้ทั้งกลางวันและกลางคืน **ไม่ว่าจะเป็นการอยู่อาศัยอย่างถาวรหรือชั่วคราว**".
+
+**Verdict:** 10 % is solid for **offices**. For **hotels** it is weaker than I said: a hotel is listed as a public building, but guests stay day and night, and the "also used for dwelling → item (1)" proviso can put it at 30 %. **Engine changed: hotels now use 30 %** (conservative); offices keep 10 %. Test: designs.test.ts "hotels keep the 30 % residential open space".
+
+## Front open space: BCO 2544 cl.52(6) and cl.53 (modelled 2026-12-12 evening)
+
+> ข้อ 52 (6) อาคารพาณิชย์ โรงงานอุตสาหกรรม คลังสินค้า อาคารสาธารณะ อาคารสูงเกิน 2 ชั้นหรือสูงเกิน 8 เมตร ยกเว้นอาคารอยู่อาศัยสูงไม่เกิน 3 ชั้น ที่ไม่อยู่ริมทางสาธารณะ ให้มีที่ว่างด้านหน้ากว้างไม่น้อยกว่า 6 เมตร อาคารตามวรรคหนึ่งถ้าสูงเกิน 3 ชั้น ให้มีที่ว่างกว้างไม่น้อยกว่า 12 เมตร ที่ว่างตามวรรคหนึ่งและวรรคสอง ต้องมีพื้นที่ต่อเนื่องกันยาวไม่น้อยกว่า 1 ใน 6 ของความยาวเส้นรอบรูปภายนอกอาคาร … และที่ว่างนี้ต้องต่อเชื่อมกับถนนภายในกว้างไม่น้อยกว่า 6 เมตรออกสู่ทางสาธารณะได้ …
+> ข้อ 53 อาคารอยู่ริมทางสาธารณะที่ไม่ต้องมีที่ว่างตามข้อ 52(3) และ 52(6) ต้องมีลักษณะ ดังนี้ แนวอาคารด้านที่ประชิดติดริมทางสาธารณะ ต้องมีความยาวมากกว่า 1 ใน 8 ส่วนของความยาวเส้นรอบรูปภายนอกของอาคาร ทั้งนี้ แนวอาคารด้านที่ประชิดติดทางสาธารณะต้องห่างทางสาธารณะไม่เกิน 20 เมตร
+
+How the checker applies it (check.ts, "Front open space" row), for designs > 2 storeys or > 8 m with a road edge:
+- **cl.53 route:** sum the ground-floor outer walls that face the road (roughly parallel to it, nothing of the building between them and the road) and lie ≤ 20 m from the road line; pass if > 1/8 of the ground floor's outer perimeter.
+- **cl.52(6) route** (if cl.53 fails): the building's minimum distance from the road ≥ 12 m (> 3 storeys) or 6 m, and the road frontage ≥ 1/6 of the perimeter.
+- Not checked: the "connected to a ≥ 6 m internal road" requirement, and side spaces counted toward the 1/6 length.
+- All three generated designs pass by cl.53 on the example plot (front walls 2–6 m from the soi). A test builds a flag lot with a block 25 m back that fails both routes.
+
