@@ -121,26 +121,7 @@ const fromPath = (p: ClipperLib.Path): Pair[] => {
 
 /** subject − ∪clips. Subject rings use even-odd (so holes stay holes); clips are unioned (non-zero, all made CCW). */
 export function difference(subject: Multi | PCPoly, clips: PCPoly[]): Multi {
-  const subj = (isMulti(subject) ? subject : [subject]).flat().map(toPath);
-  const clipPaths = clips.flat().map((r) => {
-    const p = toPath(r);
-    if (!ClipperLib.Clipper.Orientation(p)) p.reverse();
-    return p;
-  });
-  const c = new ClipperLib.Clipper();
-  c.AddPaths(subj, ClipperLib.PolyType.ptSubject, true);
-  if (clipPaths.length) c.AddPaths(clipPaths, ClipperLib.PolyType.ptClip, true);
-  const tree = new ClipperLib.PolyTree();
-  c.Execute(ClipperLib.ClipType.ctDifference, tree, ClipperLib.PolyFillType.pftEvenOdd, ClipperLib.PolyFillType.pftNonZero);
-  const out: Multi = [];
-  const walk = (node: ClipperLib.PolyNode) => {
-    for (const outer of node.Childs()) {
-      out.push([fromPath(outer.Contour()), ...outer.Childs().map((h) => fromPath(h.Contour()))]);
-      for (const hole of outer.Childs()) walk(hole); // islands inside holes
-    }
-  };
-  walk(tree);
-  return out;
+  return runClipper(ClipperLib.ClipType.ctDifference, isMulti(subject) ? subject : [subject], clips);
 }
 
 function isMulti(g: Multi | PCPoly): g is Multi {
@@ -174,4 +155,82 @@ export function distToSegment(p: Pt, a: Pt, b: Pt): number {
 export function distToRoadLine(ring: Ring, i: number, p: Pt): number {
   const { a, n } = edgeFrame(ring, i);
   return (p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1];
+}
+
+function runClipper(type: ClipperLib.ClipType, subject: Multi, clips: PCPoly[]): Multi {
+  const subj = subject.flat().map(toPath);
+  const clipPaths = clips.flat().map((r) => {
+    const p = toPath(r);
+    if (!ClipperLib.Clipper.Orientation(p)) p.reverse();
+    return p;
+  });
+  const c = new ClipperLib.Clipper();
+  c.AddPaths(subj, ClipperLib.PolyType.ptSubject, true);
+  if (clipPaths.length) c.AddPaths(clipPaths, ClipperLib.PolyType.ptClip, true);
+  const tree = new ClipperLib.PolyTree();
+  c.Execute(type, tree, ClipperLib.PolyFillType.pftEvenOdd, ClipperLib.PolyFillType.pftNonZero);
+  return treeToMulti(tree);
+}
+
+function treeToMulti(tree: ClipperLib.PolyTree): Multi {
+  const out: Multi = [];
+  const walk = (node: ClipperLib.PolyNode) => {
+    for (const outer of node.Childs()) {
+      out.push([fromPath(outer.Contour()), ...outer.Childs().map((h) => fromPath(h.Contour()))]);
+      for (const hole of outer.Childs()) walk(hole);
+    }
+  };
+  walk(tree);
+  return out;
+}
+
+/** subject ∩ ∪masks. */
+export function intersect(subject: Multi, masks: PCPoly[]): Multi {
+  if (!subject.length || !masks.length) return [];
+  return runClipper(ClipperLib.ClipType.ctIntersection, subject, masks);
+}
+
+/** Inward (delta < 0) or outward offset of a region, mitred corners. */
+export function offset(m: Multi, delta: number): Multi {
+  if (!m.length) return [];
+  const co = new ClipperLib.ClipperOffset(2, 0.25 * SCALE);
+  co.AddPaths(m.flat().map(toPath), ClipperLib.JoinType.jtMiter, ClipperLib.EndType.etClosedPolygon);
+  const tree = new ClipperLib.PolyTree();
+  co.Execute(tree, delta * SCALE);
+  return treeToMulti(tree);
+}
+
+/** Polygon in local metres from a rectangle in a road-aligned frame (origin o, along-road u, into-plot n). */
+export function frameRect(o: Pt, u: Pt, n: Pt, u0: number, u1: number, v0: number, v1: number): PCPoly {
+  const P = (x: number, y: number): Pair => [o[0] + u[0] * x + n[0] * y, o[1] + u[1] * x + n[1] * y];
+  const r = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
+  r.push(r[0]);
+  return [r];
+}
+
+/** Road-aligned frame for edge i: origin at its start, u along it, n into the plot. */
+export function roadFrame(ring: Ring, i: number) {
+  const a = ring[i];
+  const b = ring[(i + 1) % ring.length];
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const u: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const sign = signedArea(ring) > 0 ? 1 : -1;
+  const n: Pt = [-u[1] * sign, u[0] * sign];
+  const toUV = (p: Pt): Pt => [(p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1], (p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1]];
+  return { o: a, u, n, toUV };
+}
+
+/** Exact distance between segments pq and rs (0 if they cross). */
+export function segSegDist(p: Pt, q: Pt, r: Pt, s: Pt): number {
+  const cross = (a: Pt, b: Pt, c: Pt) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const d1 = cross(p, q, r), d2 = cross(p, q, s), d3 = cross(r, s, p), d4 = cross(r, s, q);
+  if (d1 * d2 < 0 && d3 * d4 < 0) return 0;
+  return Math.min(distToSegment(p, r, s), distToSegment(q, r, s), distToSegment(r, p, q), distToSegment(s, p, q));
+}
+
+/** Every edge of a region (all rings). */
+export function multiEdges(m: Multi): [Pt, Pt][] {
+  const out: [Pt, Pt][] = [];
+  for (const poly of m) for (const ring of poly) for (let i = 0; i < ring.length - 1; i++) out.push([ring[i] as Pt, ring[i + 1] as Pt]);
+  return out;
 }

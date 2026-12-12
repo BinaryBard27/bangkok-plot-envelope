@@ -53,3 +53,66 @@ export const CLAUSES = {
   o3: 'MR55 cl.33(1)',
   o4: 'BCO 2544 cl.52(1)',
 } as const;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Building types. Sources (read 2026-12-12 from the ASA copies, see RULES.md "Building types"):
+//  - 2013 Bangkok plan cl.15 (ย.8) items (8) hotels, (12) offices; cl.16 (ย.9) items (8), (10); cl.17 (ย.10) items (8), (10).
+//  - Open space for non-residential buildings: MR33 cl.6(2) 10 % of land (high-rise/XL), MR55 cl.33(2) 10 % of the
+//    largest floor, BCO 2544 cl.52(2) 10 % of land. Residential: 30 % in each (cl.6(1), cl.33(1), cl.52(1)).
+
+export type BuildingType = 'condo' | 'office' | 'hotel';
+
+export const TYPES: Record<BuildingType, { label: string; residential: boolean }> = {
+  condo: { label: 'Condominium (อาคารชุด)', residential: true },
+  office: { label: 'Office (สำนักงาน)', residential: false },
+  hotel: { label: 'Hotel (โรงแรม)', residential: false },
+};
+
+/** Open-space share of land / largest floor: 30 % residential, 10 % non-residential (MR33 cl.6, MR55 cl.33, BCO cl.52). */
+export const openSpaceShare = (t: BuildingType) => (TYPES[t].residential ? 0.3 : 0.1);
+
+/** Hotel rooms are not designed here: estimated from floor area. 32 m² net per key at 60 % net-to-gross. */
+export const HOTEL_GFA_PER_ROOM = 32 / 0.6;
+export const STATION_RADIUS_M = 500;
+
+export interface LandUse {
+  cap: number; // max floor area the city plan allows for this use here (m²), Infinity = no cap
+  text: string; // the rule in words
+  clause: string;
+  exempt: string | null; // which exception applies, if any
+}
+
+/**
+ * City-plan limit for the building type in this zone. "พื้นที่ประกอบการ" (operating area) is approximated by total floor
+ * area, which is conservative. Exceptions: road right-of-way W, or "within 500 m of a mass-transit station".
+ */
+export function landUse(type: BuildingType, zone: Zone, W: number, stationDist: number): LandUse {
+  const st = stationDist <= STATION_RADIUS_M;
+  const near = (w: number) => (W >= w ? `W ${W} m ≥ ${w} m` : st ? `within ${STATION_RADIUS_M} m of a station` : null);
+  const zc = { y8: 'cl.15', y9: 'cl.16', y10: 'cl.17' }[zone];
+  if (type === 'condo') return { cap: Infinity, text: 'No floor-area limit: condominiums are not on the prohibited list', clause: `2013 plan ${zc}`, exempt: null };
+  if (type === 'office') {
+    if (zone === 'y8') {
+      // (12): > 1,000 prohibited except ≤ 2,000 (W ≥ 12 | st), ≤ 5,000 (W ≥ 16 | st), ≤ 10,000 (W ≥ 30 | st). > 10,000 always prohibited.
+      const tiers: [number, number][] = [[10_000, 30], [5_000, 16], [2_000, 12]];
+      for (const [cap, w] of tiers) {
+        const e = near(w);
+        if (e) return { cap, text: `Office ≤ ${cap.toLocaleString('en-US')} m² (${e}); > 10,000 m² prohibited in ย.8`, clause: '2013 plan cl.15 (12)', exempt: e };
+      }
+      return { cap: 1_000, text: 'Office ≤ 1,000 m² (W < 12 m and no station within 500 m)', clause: '2013 plan cl.15 (12)', exempt: null };
+    }
+    const w = zone === 'y9' ? 16 : 12;
+    const e = near(w);
+    return e
+      ? { cap: Infinity, text: `Office > 10,000 m² allowed: ${e}`, clause: `2013 plan ${zc} (10)`, exempt: e }
+      : { cap: 10_000, text: `Office ≤ 10,000 m² (needs W ≥ ${w} m or a station within 500 m to exceed)`, clause: `2013 plan ${zc} (10)`, exempt: null };
+  }
+  // hotel
+  const rooms = zone === 'y8' ? 50 : 80;
+  const w = zone === 'y8' ? 16 : 12;
+  const e = near(w);
+  const cap = rooms * HOTEL_GFA_PER_ROOM;
+  return e
+    ? { cap: Infinity, text: `Hotel > ${rooms} rooms allowed: ${e}`, clause: `2013 plan ${zc} (8)`, exempt: e }
+    : { cap, text: `Hotel ≤ ${rooms} rooms ≈ ${Math.round(cap).toLocaleString('en-US')} m² (needs W ≥ ${w} m or a station within 500 m)`, clause: `2013 plan ${zc} (8)`, exempt: null };
+}

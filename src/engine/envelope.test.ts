@@ -9,7 +9,7 @@ const rotate = (r: Ring, deg: number): Ring => {
   return r.map(([x, y]) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)] as Pt);
 };
 // Area checks use toBeCloseTo(x, 0) (± 0.5 m²): every setback zone is 2 mm wider than the rule (geom.ts SAFETY).
-const run = (ring: Ring, W: number, extra: Partial<Inputs> = {}) => compute({ ring, roadEdge: 0, W, zone: 'y9', ...extra });
+const run = (ring: Ring, W: number, extra: Partial<Inputs> = {}) => compute({ ring, roadEdge: 0, W, zone: 'y9', floorHeight: 3, ...extra });
 
 /** Every vertex of every tier must respect every setback and the height plane (the definition of "allowed"). */
 function assertEnvelopeLegal(r: Result, inp: Inputs) {
@@ -33,7 +33,7 @@ function assertEnvelopeLegal(r: Result, inp: Inputs) {
     // Ground floor leaves the required open space.
     if (c.floorAreas.length) expect(c.floorAreas[0]).toBeLessThanOrEqual(r.plotArea - c.openSpace.required + 1e-6);
   }
-  expect(r.ms).toBeLessThan(100);
+  // Timing is asserted in perf.test.ts (p95 over 200 runs); a single-call check here was flaky under parallel test workers.
 }
 
 describe('rule functions', () => {

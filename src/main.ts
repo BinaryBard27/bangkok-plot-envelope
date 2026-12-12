@@ -5,10 +5,13 @@ import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, TerraDrawRenderMo
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { Feature, FeatureCollection, Polygon } from 'geojson';
 import { plotArea, isSelfIntersecting } from './area';
-import { compute, type Result } from './engine/envelope';
-import { makeFrame, edgeLength, type Pt, type Ring } from './engine/geom';
-import type { Zone } from './engine/rules';
-import { renderRules } from './panel';
+import { compute, DEFAULT_FLOOR_HEIGHT, type Result } from './engine/envelope';
+import { makeFrame, edgeLength, distToSegment, type Pt, type Ring } from './engine/geom';
+import type { Zone, BuildingType } from './engine/rules';
+import { generateDesigns, type Design, type DesignId } from './engine/designs';
+import { checkDesign, type CheckResult } from './engine/check';
+import { STATIONS } from './data/stations';
+import { renderRules, renderDesigns } from './panel';
 import './style.css';
 
 // MapLibre v6 loads its worker as a separate ES module; after bundling the default relative URL breaks
@@ -40,14 +43,20 @@ const state = {
   roadEdge: 0 as number | null,
   W: 8,
   zone: 'y9' as Zone,
-  show: 'auto' as 'auto' | 'low' | 'high',
+  type: 'condo' as BuildingType,
+  fh: DEFAULT_FLOOR_HEIGHT,
+  stationDist: null as number | null, // null = automatic from OSM stations
+  show: 'auto' as 'auto' | 'low' | 'high' | 'none',
+  design: 'tower' as DesignId,
 };
+let lastDesigns: { designs: Design[]; checks: CheckResult[] } | null = null;
 let lastResult: Result | null = null;
 // Exposed for automated checks (Playwright) only.
 const dbg = window as unknown as Record<string, unknown>;
 dbg.__map = map;
 dbg.__state = state;
 dbg.__result = () => lastResult;
+dbg.__designs = () => lastDesigns;
 
 /** Make sure real buildings are extruded in 3D from OSM heights (OpenFreeMap `render_height`). */
 function ensure3DBuildings() {
@@ -80,7 +89,17 @@ function addEngineLayers() {
       'fill-extrusion-color': ['case', ['get', 'binds'], '#f2994a', '#2f80ed'],
       'fill-extrusion-base': ['get', 'base'],
       'fill-extrusion-height': ['get', 'top'],
-      'fill-extrusion-opacity': 0.55,
+      'fill-extrusion-opacity': 0.22,
+    },
+  });
+  map.addSource('design', { type: 'geojson', data: EMPTY });
+  map.addLayer({
+    id: 'design-3d', type: 'fill-extrusion', source: 'design',
+    paint: {
+      'fill-extrusion-color': ['case', ['get', 'fail'], '#d64545', '#1f8a8a'],
+      'fill-extrusion-base': ['get', 'base'],
+      'fill-extrusion-height': ['get', 'top'],
+      'fill-extrusion-opacity': 0.92,
     },
   });
   map.addSource('road-edge', { type: 'geojson', data: EMPTY });
@@ -103,6 +122,10 @@ function clearOutputs() {
   $('verdict').className = 'verdict';
   $('verdict').textContent = 'Draw a plot to start.';
   $('rules').innerHTML = '';
+  $('tabs').innerHTML = '';
+  $('design').innerHTML = '';
+  (map.getSource('design') as maplibregl.GeoJSONSource | undefined)?.setData(EMPTY);
+  lastDesigns = null;
   $('timing').textContent = '';
   (map.getSource('envelope') as maplibregl.GeoJSONSource | undefined)?.setData(EMPTY);
   (map.getSource('road-edge') as maplibregl.GeoJSONSource | undefined)?.setData(EMPTY);
@@ -134,8 +157,24 @@ function recompute() {
   const origin: Pt = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
   const frame = makeFrame(origin);
   const ringM = ring.map(frame.toM);
-  const res = compute({ ring: ringM, roadEdge: state.roadEdge, W: state.W, zone: state.zone });
+  // Distance to the nearest mass-transit station (for the 2013 plan's 500 m exceptions), unless the user typed one.
+  let autoSt = Infinity, stName = '';
+  for (const st of STATIONS) {
+    const p = frame.toM([st.lon, st.lat]);
+    const d = Math.min(...ringM.map((a, i) => distToSegment(p, a, ringM[(i + 1) % ringM.length])));
+    if (d < autoSt) { autoSt = d; stName = `${st.line} ${st.name}`; }
+  }
+  const stationDist = state.stationDist ?? autoSt;
+  if (state.stationDist === null) {
+    $<HTMLInputElement>('in-st').value = String(Math.round(autoSt));
+    $('st-note').textContent = `${stName}, ${fmt(autoSt)} m from the plot (OSM, automatic). Edit to override.`;
+  }
+  const inputs = { ring: ringM, roadEdge: state.roadEdge, W: state.W, zone: state.zone, type: state.type, stationDist, floorHeight: state.fh };
+  const res = compute(inputs);
   lastResult = res;
+  const designs = generateDesigns(inputs, res);
+  const checks = designs.map((d) => checkDesign(d, inputs, res));
+  lastDesigns = { designs, checks };
 
   // Road edge
   if (state.roadEdge !== null) {
@@ -146,9 +185,20 @@ function recompute() {
     });
   } else $('road-edge').textContent = 'none (click an edge)';
 
-  // 3D allowed space
-  const shown = state.show === 'auto' ? res[res.governing] : res[state.show];
-  const features: Feature[] = shown.tiers.map((t) => ({
+  // 3D allowed space (faint) and the selected design's floors
+  const shown = state.show === 'auto' || state.show === 'none' ? res[res.governing] : res[state.show];
+  const toLL = (m: Pt[][][]) => m.map((p) => p.map((r) => r.map((q) => frame.toLL(q as Pt))));
+  const di = Math.max(0, designs.findIndex((d) => d.id === state.design));
+  const dFail = !checks[di].pass;
+  const floorGap = Math.min(0.4, state.fh * 0.12);
+  (map.getSource('design') as maplibregl.GeoJSONSource).setData({
+    type: 'FeatureCollection',
+    features: designs[di].floors.map((f) => ({
+      type: 'Feature', properties: { base: f.z0, top: f.z1 - floorGap, fail: dFail },
+      geometry: { type: 'MultiPolygon', coordinates: toLL(f.geom as Pt[][][]) },
+    })),
+  });
+  const features: Feature[] = state.show === 'none' ? [] : shown.tiers.map((t) => ({
     type: 'Feature',
     properties: { base: t.base, top: t.top, binds: t.heightPlaneBinds },
     geometry: { type: 'MultiPolygon', coordinates: t.geom.map((p) => p.map((r) => r.map((q) => frame.toLL(q as Pt)))) },
@@ -156,6 +206,7 @@ function recompute() {
   (map.getSource('envelope') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features });
 
   renderRules(res, state, shown.id);
+  renderDesigns(designs, checks, state.design, res.plotArea, (id) => { state.design = id; schedule(); });
   const total = performance.now() - t0;
   $('timing').textContent = `Engine ${fmt(res.ms, 1)} ms · total update ${fmt(total, 1)} ms (target < 100 ms)`;
   dbg.__lastUpdateMs = total;
@@ -171,10 +222,24 @@ $<HTMLInputElement>('in-w').addEventListener('input', (e) => {
   schedule();
 });
 $<HTMLSelectElement>('in-zone').addEventListener('change', (e) => { state.zone = (e.target as HTMLSelectElement).value as Zone; schedule(); });
+$<HTMLSelectElement>('in-type').addEventListener('change', (e) => { state.type = (e.target as HTMLSelectElement).value as BuildingType; schedule(); });
+$<HTMLInputElement>('in-fh').addEventListener('input', (e) => {
+  const v = parseFloat((e.target as HTMLInputElement).value);
+  state.fh = Number.isFinite(v) && v >= 2.4 && v <= 6 ? v : DEFAULT_FLOOR_HEIGHT;
+  schedule();
+});
+$<HTMLInputElement>('in-st').addEventListener('input', (e) => {
+  const v = parseFloat((e.target as HTMLInputElement).value);
+  state.stationDist = Number.isFinite(v) && v >= 0 ? v : null;
+  $('st-note').textContent = state.stationDist === null ? 'Automatic from OSM stations.' : 'Manual value. Clear the box to go back to automatic.';
+  schedule();
+});
 $<HTMLSelectElement>('in-show').addEventListener('change', (e) => { state.show = (e.target as HTMLSelectElement).value as typeof state.show; schedule(); });
 
 // ---------- map + drawing ----------
+map.once('load', () => performance.mark('gm:map-load'));
 map.on('style.load', () => {
+  performance.mark('gm:style-load');
   ensure3DBuildings();
   addEngineLayers();
 
@@ -276,4 +341,5 @@ map.on('style.load', () => {
   });
   $('btn-clear').addEventListener('click', () => { firstClicks = []; draw.clear(); currentLL = null; clearOutputs(); setMode('polygon'); });
   setMode('polygon');
+  performance.mark('gm:app-ready'); // drawing tool live, all inputs bound
 });

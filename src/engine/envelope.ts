@@ -1,7 +1,7 @@
 // The allowed-space engine: one pure function, compute(inputs) → both cases, the governing one, and every rule value.
 import {
   ZONES, type Zone, HIGH_RISE_M, EXTRA_LARGE_M2, BIG_GFA_M2, roadSetbackCl41, sideSetbackCl50, MR33_SETBACK,
-  MR33_MIN_FRONTAGE, MR33_MIN_ROW, MR33_MIN_ROW_BIG, OPEN_SPACE_SHARE,
+  MR33_MIN_FRONTAGE, MR33_MIN_ROW, MR33_MIN_ROW_BIG, type BuildingType, openSpaceShare, landUse, type LandUse,
 } from './rules';
 import { type Ring, type Multi, type PCPoly, signedArea, multiArea, closeRing, edgeLength, edgeCapsule, roadBand, difference } from './geom';
 
@@ -10,8 +10,12 @@ export interface Inputs {
   roadEdge: number | null; // index i of the edge ring[i] → ring[i+1] that faces the public road
   W: number; // right-of-way (เขตทาง) of that road, m
   zone: Zone;
-  floorHeight?: number; // m, default 3.0
+  type?: BuildingType; // default condo
+  stationDist?: number; // m to the nearest mass-transit station, default Infinity
+  floorHeight?: number; // m floor-to-floor, default 3.2
 }
+
+export const DEFAULT_FLOOR_HEIGHT = 3.2;
 
 export interface Tier {
   base: number; // m
@@ -60,6 +64,8 @@ export interface Result {
   far: number;
   osr: number;
   maxGfaByFar: number;
+  landUse: LandUse;
+  floorHeight: number;
   frontage: number | null;
   roadTest: { pass: boolean; reasons: string[] };
   low: CaseResult;
@@ -72,7 +78,8 @@ const EPS_AREA = 1; // m²: anything smaller is treated as empty
 
 export function compute(inp: Inputs): Result {
   const t0 = performance.now();
-  const fh = inp.floorHeight ?? 3;
+  const fh = inp.floorHeight && inp.floorHeight >= 2 ? inp.floorHeight : DEFAULT_FLOOR_HEIGHT;
+  const lu = landUse(inp.type ?? 'condo', inp.zone, Math.max(0, inp.W), inp.stationDist ?? Infinity);
   const ring = inp.ring;
   const A = Math.abs(signedArea(ring));
   const z = ZONES[inp.zone];
@@ -88,17 +95,18 @@ export function compute(inp: Inputs): Result {
   }
   const roadTest = { pass: reasons.length === 0, reasons };
 
-  const low = computeCase('low', ring, A, inp, W, fh, roadTest.pass);
-  const high = computeCase('high', ring, A, inp, W, fh, roadTest.pass);
+  const low = computeCase('low', ring, A, inp, W, fh, roadTest.pass, lu);
+  const high = computeCase('high', ring, A, inp, W, fh, roadTest.pass, lu);
   const governing: CaseId = high.allowed && high.gfa > low.gfa ? 'high' : 'low';
 
   return {
-    ok: true, plotArea: A, far: z.far, osr: z.osr, maxGfaByFar: z.far * A, frontage, roadTest,
+    ok: true, plotArea: A, far: z.far, osr: z.osr, maxGfaByFar: z.far * A, landUse: lu, floorHeight: fh, frontage, roadTest,
     low, high, governing, ms: performance.now() - t0,
   };
 }
 
-function computeCase(id: CaseId, ring: Ring, A: number, inp: Inputs, W: number, fh: number, roadPass: boolean): CaseResult {
+function computeCase(id: CaseId, ring: Ring, A: number, inp: Inputs, W: number, fh: number, roadPass: boolean, lu: LandUse): CaseResult {
+  const share = openSpaceShare(inp.type ?? 'condo');
   const z = ZONES[inp.zone];
   const isHigh = id === 'high';
   const hasRoad = inp.roadEdge !== null;
@@ -143,12 +151,13 @@ function computeCase(id: CaseId, ring: Ring, A: number, inp: Inputs, W: number, 
   let gfaCapReason = `FAR ${z.far} × plot (${z.clause})`;
   if (!isHigh && EXTRA_LARGE_M2 < gfaCap) { gfaCap = EXTRA_LARGE_M2 - 1; gfaCapReason = '< 10,000 m² to stay below extra-large (MR33 cl.1)'; }
   if (isHigh && W < MR33_MIN_ROW_BIG && BIG_GFA_M2 < gfaCap) { gfaCap = BIG_GFA_M2; gfaCapReason = `≤ 30,000 m² because W < ${MR33_MIN_ROW_BIG} m (MR33 cl.2 para 2)`; }
+  if (lu.cap < gfaCap) { gfaCap = lu.cap; gfaCapReason = `${lu.text} (${lu.clause})`; }
   const floorCap = isHigh ? Infinity : EXTRA_LARGE_M2 - 1; // any single floor ≥ 10,000 m² is extra-large
 
   // Open space depends on GFA (O1) and the largest floor (O3); coverage depends on open space. Iterate to a fixed point.
   let gfa = gfaCap;
   let floorAreas: number[] = [];
-  let os: OpenSpace = openSpace(A, z.osr, gfa, 0, isHigh);
+  let os: OpenSpace = openSpace(A, z.osr, gfa, 0, isHigh, share);
   for (let it = 0; it < 6; it++) {
     const cover = Math.max(0, A - os.required);
     floorAreas = [];
@@ -160,7 +169,7 @@ function computeCase(id: CaseId, ring: Ring, A: number, inp: Inputs, W: number, 
       floorAreas.push(f);
       sum += f;
     }
-    const next = openSpace(A, z.osr, sum, Math.max(0, ...floorAreas), isHigh);
+    const next = openSpace(A, z.osr, sum, Math.max(0, ...floorAreas), isHigh, share);
     const done = Math.abs(sum - gfa) < 0.01 && Math.abs(next.required - os.required) < 0.01;
     gfa = sum;
     os = next;
@@ -184,11 +193,11 @@ function computeCase(id: CaseId, ring: Ring, A: number, inp: Inputs, W: number, 
 }
 
 /** Required open space = max(O1 city-plan OSR × GFA, O2 MR33 30 % land if high-rise/XL, O3 MR55 30 % largest floor, O4 BCO 30 % land). */
-export function openSpace(A: number, osr: number, gfa: number, fmax: number, isHigh: boolean): OpenSpace {
+export function openSpace(A: number, osr: number, gfa: number, fmax: number, isHigh: boolean, share = 0.3): OpenSpace {
   const o1 = osr * gfa;
-  const o2 = isHigh ? OPEN_SPACE_SHARE * A : 0;
-  const o3 = OPEN_SPACE_SHARE * fmax;
-  const o4 = OPEN_SPACE_SHARE * A;
+  const o2 = isHigh ? share * A : 0;
+  const o3 = share * fmax;
+  const o4 = share * A;
   const all = { O1: o1, O2: o2, O3: o3, O4: o4 } as const;
   const governing = (Object.keys(all) as (keyof typeof all)[]).reduce((a, b) => (all[b] > all[a] ? b : a), 'O4');
   return { o1, o1b: 0.5 * o1, o2, o3, o4, required: all[governing], governing };
@@ -196,4 +205,11 @@ export function openSpace(A: number, osr: number, gfa: number, fmax: number, isH
 
 function fmt(n: number) {
   return n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+}
+
+/** Allowed geometry of floor k (0-based) in a case, or [] above the allowed space. */
+export function allowedFloor(c: CaseResult, k: number, fh: number): Multi {
+  const z = k * fh + 1e-6;
+  for (const t of c.tiers) if (z >= t.base - 1e-6 && z < t.top) return t.geom;
+  return [];
 }

@@ -43,17 +43,33 @@
             <option value="y10">ย.10 · FAR 8 · OSR 4 %</option>
           </select></label>
         <label class="field" for="in-type"><span>Building type</span>
-          <select id="in-type"><option value="condo" selected>Condominium (อาคารชุด)</option></select></label>
-        <label class="field" for="in-show"><span>3D view</span>
+          <select id="in-type">
+            <option value="condo" selected>Condominium (อาคารชุด)</option>
+            <option value="office">Office (สำนักงาน)</option>
+            <option value="hotel">Hotel (โรงแรม)</option>
+          </select></label>
+        <label class="field" for="in-fh"><span>Floor-to-floor height (m)</span>
+          <input id="in-fh" type="number" min="2.4" max="6" step="0.1" value="3.2" /></label>
+        <label class="field" for="in-st"><span>Nearest MRT/BTS station (m)</span>
+          <input id="in-st" type="number" min="0" step="10" value="" /></label>
+        <p id="st-note" class="hint small">Measured from the plot to the nearest station (OSM). Edit to override.</p>
+        <label class="field" for="in-show"><span>Allowed space shown</span>
           <select id="in-show">
             <option value="auto" selected>Larger legal case (auto)</option>
             <option value="low">Low-rise case</option>
             <option value="high">High-rise case</option>
+            <option value="none">Hide</option>
           </select></label>
       </section>
 
       <section>
-        <h2>3 · What can be built</h2>
+        <h2>3 · Design options</h2>
+        <div id="tabs" class="tabs" role="tablist"></div>
+        <div id="design"></div>
+      </section>
+
+      <section>
+        <h2>4 · Allowed space and rules</h2>
         <div id="verdict" class="verdict">Draw a plot to start.</div>
         <div id="rules"></div>
         <p id="timing" class="hint small"></p>
@@ -64,6 +80,7 @@
     </aside>
     <div id="map">
       <div id="legend">
+        <span><i class="sw sw-d"></i>Design floors (red = fails a rule)</span>
         <span><i class="sw sw-a"></i>Allowed space: setbacks</span>
         <span><i class="sw sw-b"></i>Stepped by height plane (MR55 cl.44)</span>
         <span><i class="sw sw-r"></i>Road edge</span>
