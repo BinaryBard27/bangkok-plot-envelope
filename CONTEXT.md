@@ -17,7 +17,8 @@ Browser tool for one Bangkok zone: draw any-shaped plot on a map, pick road + bu
 - Break-it e2e (tests/e2e-breakit.mjs, headed, live): 22/22 pass (W 0/empty/neg, no road edge, tiny, other street, self-crossing, 20+ corners, deleting corners, 30 ha plot, 60 rapid changes), no console errors.
 - Designs e2e (live, headed): W 10 all pass (tower 19 F 60.8 m 24,544 m2); W 8 tower red (road access). Screenshots docs/screenshots/.
 - Tests: 44 unit tests pass.
-- NOT done: soi W still 8 m placeholder; Vercel <-> GitHub auto-deploy (user must install the Vercel GitHub app); retail type; parking/EIA/FAR bonuses.
+- CODE FROZEN (2026-12-12, user): no more features. Soi W = 8 m labelled placeholder, final (needs land-office map/survey; flips FAR ~2.9 to 7 at 10 m).
+- NOT done: Vercel <-> GitHub auto-deploy (user must install the Vercel GitHub app); retail type; parking/EIA/FAR bonuses.
 - Access key: NOT in any file. BRIEF.md gitignored.
 
 ## 4. Architecture
@@ -27,9 +28,9 @@ Browser tool for one Bangkok zone: draw any-shaped plot on a map, pick road + bu
 - Run: npm run dev / npm test / npm run build. E2E: node tests/e2e-breakit.mjs <url> <dir> [--headed]; node tests/e2e-designs.mjs <url> <dir> [--headed]; node tests/e2e-engine.mjs; node tests/perf-headed.mjs <url>. Deploy: npx vercel deploy --prod --yes.
 
 ## 5. Next 3 steps
-1. User: measured soi W (or confirm the placeholder); install Vercel GitHub app; review DECISIONS (hotel 30 %, evening block).
+1. User: install Vercel GitHub app (optional); review DECISIONS (hotel 30 %, evening block, final block).
 2. Submission doc (BRIEF.md 5, 7 parts): the user writes it; the agent can prepare facts and screenshots.
-3. Optional: URL-hash state (shareable plot), retail type, two-road plots.
+3. Code frozen: only doc fixes. time_left before submit; submit only on the user's "submit now".
 
 ## 6. Open questions / risks
 - Transcripts required from THIS session (the start session) through research/planning — keep it exportable; no coding sessions needed.

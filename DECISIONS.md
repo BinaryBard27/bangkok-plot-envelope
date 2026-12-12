@@ -144,3 +144,7 @@ Format per entry: Decision · Options considered · Why · What I'd do with more
 - **Break-it behaviour:** W empty / negative / NaN → 0; road edge out of range → none (high-rise refused, "No road edge chosen"); self-crossing outline → message, no results; < 3 corners → message; tiny plot → "Nothing fits" panel; slivers with < 50 m² → "Nothing useful can be built"; a compute exception → message, panel kept (never blank).
 - **Front open space (BCO cl.52(6)/53) modelled** as a checklist row (≈ 30 min), not as a change to the allowed space: it constrains where the ground floor sits relative to the road, which the designs already satisfy. Simplifications are listed in RULES.md.
 - **Assumptions section** in the UI lists plan version, example plot, floor height, hotel room size, operating area, stations, OSM heights and what is not modelled, and a not-legal-advice note.
+
+## 2026-12-12 — final: soi width, code freeze
+- **Soi width W: not measured. Kept 8 m as a labelled placeholder** (user's final decision). เขตทาง needs a land-office map or survey; this one input flips the result from low-rise (FAR ~2.9) to high-rise (FAR 7) at 10 m, so the tool makes it the most visible input. (Example plot: W 8 → courtyard 9,999 m² ≈ FAR 2.85; W 10 → tower 24,544 m² = FAR 7.0.)
+- **Code freeze:** no more features. Only the submission write-up (by the user) and doc fixes from here.
