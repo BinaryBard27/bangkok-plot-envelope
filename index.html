@@ -13,14 +13,24 @@
     <aside id="panel">
       <header>
         <h1>Bangkok plot envelope</h1>
-        <p class="sub">Soi Ratchadaphisek 19 · condo in ย.8–ย.10 · 2013 Bangkok plan + Building Control Act regulations</p>
+        <p class="sub">What can be built on a plot on Soi Ratchadaphisek 19 (Bangkok, ย.8–ย.10): the legal allowed space and three concept designs, checked rule by rule.</p>
+        <p class="howto"><strong>How to use:</strong> an example plot is already loaded. Pick the road width, zone and building type below; the 3D view and checklists update at once. To test your own site, press <em>Draw your own plot</em>, click its corners on the map, then click the edge that faces the road.</p>
       </header>
+
+      <section class="answer">
+        <h2>Answer for this plot</h2>
+        <div id="verdict" class="verdict">Loading the example plot…</div>
+        <div id="answer-design" class="answer-design"></div>
+      </section>
 
       <section>
         <h2>1 · Plot</h2>
         <div class="buttons">
-          <button id="btn-draw" class="primary">Draw plot</button>
+          <button id="btn-draw" class="primary">✎ Draw your own plot</button>
           <button id="btn-edit">Edit corners</button>
+        </div>
+        <div class="buttons secondary">
+          <button id="btn-example">Reset to example plot</button>
           <button id="btn-clear">Clear</button>
         </div>
         <p id="hint" class="hint"></p>
@@ -39,8 +49,8 @@
         <p class="hint small">Click the plot edge that faces the public road (map). Default: the first edge you drew.</p>
         <label class="field" for="in-w"><span>Road right-of-way เขตทาง W (m)</span>
           <input id="in-w" type="number" min="0" max="100" step="0.5" value="8" /></label>
-        <p id="w-note" class="hint small warn">Default 8 m is a placeholder: the soi width is not measured yet.</p>
-        <label class="field" for="in-zone"><span>Zone</span>
+        <p id="w-note" class="hint small warn">8 m is a placeholder: the soi's right-of-way has not been measured yet. At ≥ 10 m a high-rise becomes possible.</p>
+        <label class="field" for="in-zone"><span>Zone (2013 plan map)</span>
           <select id="in-zone">
             <option value="y8">ย.8 · FAR 6 · OSR 5 %</option>
             <option value="y9" selected>ย.9 · FAR 7 · OSR 4.5 %</option>
@@ -74,20 +84,36 @@
 
       <section>
         <h2>4 · Allowed space and rules</h2>
-        <div id="verdict" class="verdict">Draw a plot to start.</div>
         <div id="rules"></div>
         <p id="timing" class="hint small"></p>
       </section>
 
-      <footer>Map © OpenFreeMap, © OpenStreetMap contributors. Building heights from OSM (estimated where untagged).
-        Feasibility aid, not legal advice. Sources and clause text: RULES.md in the repo.</footer>
+      <section>
+        <h2>Assumptions</h2>
+        <ul class="assume">
+          <li><strong>Plan version:</strong> 2013 Bangkok Comprehensive Plan (ผังเมืองรวม กทม. พ.ศ. 2556) with the Building Control Act regulations MR33, MR55 and the BMA ordinance 2544. The zone is not looked up automatically; set it from the plan map.</li>
+          <li><strong>Example plot:</strong> an illustrative 62 × 56.3 m rectangle (≈ 3,506 m²) on Soi Ratchadaphisek 19, road on its south side. Draw the real outline when it is known.</li>
+          <li><strong>Floor-to-floor height:</strong> 3.2 m by default (editable). Building height = floors × floor height, no roof structures.</li>
+          <li><strong>Hotel size:</strong> rooms estimated from floor area at 32 m² net per room and 60 % net-to-gross (≈ 53 m² of floor area per room). Hotels use the 30 % residential open-space rules (conservative reading).</li>
+          <li><strong>“Operating area”</strong> in the plan's use limits is taken as the whole floor area (conservative).</li>
+          <li><strong>Stations:</strong> distance to the nearest MRT/BTS station is measured from 13 OSM stations near the site. Plots elsewhere should check it by hand.</li>
+          <li><strong>Surroundings:</strong> existing buildings and heights from OpenStreetMap (estimated where untagged). Buildings standing on the drawn plot are hidden.</li>
+          <li><strong>Not modelled:</strong> parking, fire access roads, EIA, easements, airport or other height controls, FAR bonuses (cl.53–56).</li>
+        </ul>
+        <p class="legal"><strong>Not legal advice.</strong> A feasibility aid for early decisions. Every number must be checked by a licensed Thai architect against the current regulations before buying or designing.</p>
+      </section>
+
+      <footer>Map © OpenFreeMap, © OpenStreetMap contributors. Rule sources and clause text: RULES.md in the repository.</footer>
     </aside>
     <div id="map">
       <div id="legend">
-        <span><i class="sw sw-d"></i>Design floors (red = fails a rule)</span>
+        <span><i class="sw sw-d"></i>Design floors: passes all rules</span>
+        <span><i class="sw sw-f"></i>Design floors: fails a rule</span>
         <span><i class="sw sw-a"></i>Allowed space: setbacks</span>
         <span><i class="sw sw-b"></i>Stepped by height plane (MR55 cl.44)</span>
         <span><i class="sw sw-r"></i>Road edge</span>
+        <span><i class="sw sw-p"></i>Plot</span>
+        <span><i class="sw sw-o"></i>Existing buildings (OSM)</span>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

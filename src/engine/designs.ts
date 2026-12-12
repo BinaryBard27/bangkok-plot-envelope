@@ -1,6 +1,6 @@
 // Three concept designs, each sized automatically from the allowed space (tiers), the floor-area cap and open space.
 // Designs are generated here and then judged by check.ts, which does NOT trust this file: it re-measures the geometry.
-import { allowedFloor, type Inputs, type Result, type CaseResult } from './envelope';
+import { allowedFloor, sanitize, type Inputs, type Result, type CaseResult } from './envelope';
 import { type Multi, type PCPoly, type Pt, multiArea, intersect, difference, offset, frameRect, roadFrame } from './geom';
 
 export type DesignId = 'tower' | 'slab' | 'court';
@@ -72,7 +72,8 @@ const make = (id: DesignId, name: string, basis: CaseResult['id'], note: string,
   id, name, basis, note, floors, gfa: floors.reduce((s, f) => s + f.area, 0),
 });
 
-export function generateDesigns(inp: Inputs, r: Result): Design[] {
+export function generateDesigns(raw: Inputs, r: Result): Design[] {
+  const inp = sanitize(raw);
   const fh = r.floorHeight;
   const A = r.plotArea;
   const frameEdge = inp.roadEdge ?? 0;

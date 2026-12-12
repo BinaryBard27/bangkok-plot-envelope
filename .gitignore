@@ -11,3 +11,4 @@ playwright-report/
 BRIEF.md
 
 .vercel
+tests/tmp/

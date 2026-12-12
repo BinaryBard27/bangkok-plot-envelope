@@ -17,6 +17,19 @@ export interface Inputs {
 
 export const DEFAULT_FLOOR_HEIGHT = 3.2;
 
+/** Clean user inputs once: W not finite or < 0 → 0; road edge not a valid edge index → none; bad floor height → default. */
+export function sanitize(inp: Inputs): Inputs {
+  const n = inp.ring.length;
+  const e = inp.roadEdge;
+  return {
+    ...inp,
+    W: Number.isFinite(inp.W) && inp.W > 0 ? inp.W : 0,
+    roadEdge: e !== null && Number.isInteger(e) && e >= 0 && e < n ? e : null,
+    floorHeight: inp.floorHeight !== undefined && Number.isFinite(inp.floorHeight) && inp.floorHeight >= 2 ? inp.floorHeight : DEFAULT_FLOOR_HEIGHT,
+    stationDist: inp.stationDist !== undefined && Number.isFinite(inp.stationDist) && inp.stationDist >= 0 ? inp.stationDist : Infinity,
+  };
+}
+
 export interface Tier {
   base: number; // m
   top: number; // m
@@ -76,8 +89,9 @@ export interface Result {
 
 const EPS_AREA = 1; // m²: anything smaller is treated as empty
 
-export function compute(inp: Inputs): Result {
+export function compute(raw: Inputs): Result {
   const t0 = performance.now();
+  const inp = sanitize(raw);
   const fh = inp.floorHeight && inp.floorHeight >= 2 ? inp.floorHeight : DEFAULT_FLOOR_HEIGHT;
   const lu = landUse(inp.type ?? 'condo', inp.zone, Math.max(0, inp.W), inp.stationDist ?? Infinity);
   const ring = inp.ring;

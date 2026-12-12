@@ -57,8 +57,8 @@ export const CLAUSES = {
 // ---------------------------------------------------------------------------------------------------------------
 // Building types. Sources (read 2026-12-12 from the ASA copies, see RULES.md "Building types"):
 //  - 2013 Bangkok plan cl.15 (ย.8) items (8) hotels, (12) offices; cl.16 (ย.9) items (8), (10); cl.17 (ย.10) items (8), (10).
-//  - Open space for non-residential buildings: MR33 cl.6(2) 10 % of land (high-rise/XL), MR55 cl.33(2) 10 % of the
-//    largest floor, BCO 2544 cl.52(2) 10 % of land. Residential: 30 % in each (cl.6(1), cl.33(1), cl.52(1)).
+//  - Open space for offices: MR33 cl.6(2) 10 % of land (high-rise/XL), MR55 cl.33(2) 10 % of the largest floor,
+//    BCO 2544 cl.52(2) 10 % of land. Residential and hotels: 30 % in each (cl.6(1), cl.33(1), cl.52(1)). See openSpaceShare.
 
 export type BuildingType = 'condo' | 'office' | 'hotel';
 
@@ -68,8 +68,15 @@ export const TYPES: Record<BuildingType, { label: string; residential: boolean }
   hotel: { label: 'Hotel (โรงแรม)', residential: false },
 };
 
-/** Open-space share of land / largest floor: 30 % residential, 10 % non-residential (MR33 cl.6, MR55 cl.33, BCO cl.52). */
-export const openSpaceShare = (t: BuildingType) => (TYPES[t].residential ? 0.3 : 0.1);
+/**
+ * Open-space share of land / largest floor (MR33 cl.6, MR55 cl.33, BCO cl.52). Item (1) residential: 30 %.
+ * Item (2) "buildings not used for dwelling": 10 %, "but if the building is also used for dwelling, item (1)".
+ * Offices: 10 %. Hotels: 30 % (conservative). A hotel is named as a public building (อาคารสาธารณะ), but guests sleep
+ * there and "อาคารอยู่อาศัย" covers dwelling "day and night, permanently or temporarily", so the item (2) proviso can
+ * pull it into item (1). DECISIONS.md 2026-12-12 evening.
+ */
+export const openSpaceShare = (t: BuildingType) => (t === 'office' ? 0.1 : 0.3);
+export const openSpaceItem = (t: BuildingType) => (t === 'office' ? '(2)' : '(1)');
 
 /** Hotel rooms are not designed here: estimated from floor area. 32 m² net per key at 60 % net-to-gross. */
 export const HOTEL_GFA_PER_ROOM = 32 / 0.6;

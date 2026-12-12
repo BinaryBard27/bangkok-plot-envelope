@@ -1,7 +1,7 @@
 import type { Design, DesignId } from './engine/designs';
 import type { CheckResult } from './engine/check';
 import type { Result, CaseResult, CaseId } from './engine/envelope';
-import { ZONES, CLAUSES, type Zone, type BuildingType, openSpaceShare } from './engine/rules';
+import { ZONES, CLAUSES, type Zone, type BuildingType, openSpaceShare, openSpaceItem } from './engine/rules';
 
 const n = (x: number, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const m2 = (x: number) => `${n(x)} m²`;
@@ -9,7 +9,7 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt
 
 export function renderRules(r: Result, s: { W: number; zone: Zone; type: BuildingType }, shown: CaseId) {
   const pct = `${openSpaceShare(s.type) * 100} %`;
-  const sub = s.type === 'condo' ? '(1)' : '(2)';
+  const sub = openSpaceItem(s.type);
   const z = ZONES[s.zone];
   const g = r[r.governing];
   const verdict = document.getElementById('verdict')!;
@@ -18,11 +18,12 @@ export function renderRules(r: Result, s: { W: number; zone: Zone; type: Buildin
   verdict.innerHTML =
     g.gfa > 0
       ? `<strong>${r.governing === 'high' ? 'HIGH-RISE' : 'LOW-RISE'}</strong> · up to <strong>${m2(g.gfa)}</strong> ` +
-        `(FAR ${n(g.achievedFar, 2)}) · ${g.floorsUsed} floors · ${n(g.buildingHeight)} m` +
+        `(FAR ${n(g.achievedFar, 2)}) · ${g.floorsUsed} floor${g.floorsUsed === 1 ? '' : 's'} · ${n(g.buildingHeight)} m` +
         `<div class="why">${r.governing === 'low'
           ? other.whyNot.length ? `High-rise not allowed: ${esc([...other.whyNot, ...r.roadTest.reasons].join('; '))}` : `High-rise gives no more floor area here (${m2(other.gfa)}).`
           : `Larger than the low-rise case (${m2(other.gfa)}, capped < 10,000 m²).`}</div>`
       : `<strong>Nothing can be built</strong><div class="why">${esc([...r.low.whyNot].join('; ') || 'Setbacks leave no footprint.')}</div>`;
+  if (g.gfa > 0 && g.gfa < 50) verdict.innerHTML = `<strong>Nothing useful can be built</strong><div class="why">Only ${m2(g.gfa)} of floor area fits in the allowed space (setbacks and open space take the rest).</div>`;
 
   const col = (c: CaseResult, f: (c: CaseResult) => string) => `<td class="${c.id === shown ? 'shown' : ''} ${c.allowed ? '' : 'na'}">${f(c)}</td>`;
   const row = (label: string, f: (c: CaseResult) => string, clause: string) =>
@@ -90,6 +91,19 @@ export function renderDesigns(ds: Design[], cs: CheckResult[], selected: DesignI
 
   const i = Math.max(0, ds.findIndex((d) => d.id === selected));
   const d = ds[i], c = cs[i];
+  const ans = document.getElementById('answer-design')!;
+  const nChk = c.rows.filter((x) => x.status !== 'info').length;
+  ans.className = `answer-design ${c.pass ? 'pass' : 'fail'}`;
+  ans.innerHTML = d.floors.length
+    ? `Shown in 3D: <strong>${esc(d.name)}</strong> · ${d.floors.length} floor${d.floors.length === 1 ? '' : 's'} · ${n(c.height, 1)} m · ${m2(c.gfa)} · ` +
+      (c.pass ? `<span class="pass">✓ passes all ${nChk} checks</span>` : `<span class="fail">✗ fails ${esc(c.failures.join(', '))}</span>`) +
+      `<div class="muted">${ds.filter((_, k) => cs[k].pass).length} of 3 designs pass. Checklists in section 3.</div>`
+    : `<span class="fail">No design fits on this plot.</span>`;
+  if (!d.floors.length) {
+    document.getElementById('design')!.innerHTML = `<div class="nofit"><strong>Nothing fits on this plot.</strong> After the setbacks and the open space
+      the rules require, less than 50 m² is left for a floor. Try a larger plot, a wider road (W), or check that the right edge is marked as the road.</div>`;
+    return;
+  }
   const rows = c.rows
     .map((r) => `<tr class="${r.status}"><th>${esc(r.rule)}</th><td>${esc(r.required)}</td><td>${esc(r.actual)}</td><td class="status">${r.status === 'pass' ? '✓' : r.status === 'fail' ? '✗ FAIL' : 'info'}</td><td class="clause">${esc(r.clause)}</td></tr>`)
     .join('');
@@ -97,7 +111,7 @@ export function renderDesigns(ds: Design[], cs: CheckResult[], selected: DesignI
   const sum = d.floors.reduce((s, f) => s + f.area, 0);
   document.getElementById('design')!.innerHTML = `
     <div class="dsum ${c.pass ? 'pass' : 'fail'}">
-      <strong>${esc(d.name)}</strong> · ${d.floors.length} floors · ${n(c.height, 1)} m · <strong>${m2(c.gfa)}</strong> · FAR ${n(c.gfa / plotArea, 2)}
+      <strong>${esc(d.name)}</strong> · ${d.floors.length} floor${d.floors.length === 1 ? '' : 's'} · ${n(c.height, 1)} m · <strong>${m2(c.gfa)}</strong> · FAR ${n(c.gfa / plotArea, 2)}
       <div class="why">${esc(d.note)}</div>
       ${c.pass ? '<div class="why pass">Passes every checked rule.</div>' : `<div class="why fail">Fails: ${esc(c.failures.join('; '))}</div>`}
     </div>

@@ -82,10 +82,15 @@ describe('building types', () => {
     expect(Math.round(r.landUse.cap / (32 / 0.6))).toBe(80);
     checks.forEach((c) => expect(c.failures).not.toContain('Use: hotel rooms'));
   });
-  it('office/hotel use 10 % open-space rules (MR33 cl.6(2), MR55 cl.33(2), BCO cl.52(2)) → more floor area fits low', () => {
+  it('offices use the 10 % open-space rules (MR33 cl.6(2), MR55 cl.33(2), BCO cl.52(2)) → more floor area fits low', () => {
     const condo = run(base({ W: 8 })).r.low.maxCoverage;
     const office = run(base({ W: 8, type: 'office' })).r.low.maxCoverage;
     expect(office).toBeGreaterThan(condo);
+  });
+  it('hotels keep the 30 % residential open space (item (2) proviso: also used for dwelling)', () => {
+    const condo = run(base({ W: 8 })).r.low.maxCoverage;
+    const hotel = run(base({ W: 8, type: 'hotel' })).r.low.maxCoverage;
+    expect(hotel).toBeCloseTo(condo, 0);
   });
 });
 

@@ -1,12 +1,22 @@
 // Independent pass/fail checklist for a design. It re-measures the design's floor polygons against the rules and
 // does not reuse the allowed-space tiers, so a bug in the generator (or a hand-made design) shows up as a red row.
-import type { Inputs, Result } from './envelope';
+import { sanitize, type Inputs, type Result } from './envelope';
 import type { Design } from './designs';
 import {
   ZONES, TYPES, HIGH_RISE_M, EXTRA_LARGE_M2, BIG_GFA_M2, MR33_SETBACK, MR33_MIN_FRONTAGE, MR33_MIN_ROW, MR33_MIN_ROW_BIG,
   roadSetbackCl41, sideSetbackCl50, openSpaceShare, HOTEL_GFA_PER_ROOM, CLAUSES,
 } from './rules';
-import { type Pt, multiArea, difference, distToRoadLine, segSegDist, multiEdges, closeRing, edgeLength } from './geom';
+import { type Pt, type Multi, multiArea, difference, distToRoadLine, segSegDist, multiEdges, closeRing, edgeLength, roadFrame } from './geom';
+
+/** Even-odd point-in-region test over every ring. */
+function inside(p: Pt, m: Multi): boolean {
+  let c = false;
+  for (const poly of m) for (const r of poly) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
 
 export type Status = 'pass' | 'fail' | 'info';
 export interface CheckRow { rule: string; required: string; actual: string; clause: string; status: Status }
@@ -22,7 +32,8 @@ export interface CheckResult {
 const n = (x: number, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const TOL = 0.005; // m / m²: rounding tolerance
 
-export function checkDesign(d: Design, inp: Inputs, r: Result): CheckResult {
+export function checkDesign(d: Design, raw: Inputs, r: Result): CheckResult {
+  const inp = sanitize(raw);
   const rows: CheckRow[] = [];
   const add = (rule: string, required: string, actual: string, clause: string, ok: boolean | null) =>
     rows.push({ rule, required, actual, clause, status: ok === null ? 'info' : ok ? 'pass' : 'fail' });
@@ -102,10 +113,40 @@ export function checkDesign(d: Design, inp: Inputs, r: Result): CheckResult {
   }
   if (hasRoad) add('Road setback', `≥ ${n(needRoad, 1)} m`, `${n(minRoad, 2)} m`, big && MR33_SETBACK > cl41.d ? CLAUSES.mr33Setback : CLAUSES.roadSetback, minRoad >= needRoad - TOL);
   add('Side / rear setback', `≥ ${n(needSide, 1)} m`, `${n(minSide, 2)} m`, big ? CLAUSES.mr33Setback : CLAUSES.sideSetback, minSide >= needSide - TOL);
-  if (hasRoad) {
+  if (hasRoad && worstFloor >= 0) {
     const wf = floors[worstFloor];
     add('Height plane H ≤ 2(W + s)', `each floor top ≤ 2 × (${n(W, 1)} + its distance from the road)`,
       `worst: floor ${worstFloor + 1}, top ${n(wf.z1, 1)} m vs limit ${n(worstLimit, 1)} m`, CLAUSES.heightPlane, worstPlane <= TOL);
+  }
+
+  // Front open space. BCO 2544 cl.52(6): buildings > 2 storeys or > 8 m need a front open space ≥ 6 m wide (≥ 12 m if
+  // > 3 storeys), continuous for ≥ 1/6 of the building's outer perimeter. cl.53: a building on a public way does not
+  // need it if its wall on the road side is longer than 1/8 of that perimeter and ≤ 20 m from the road.
+  // Measured on the ground floor; the "connected to a ≥ 6 m internal road" part of cl.52(6) is not checked.
+  if (hasRoad && (floors.length > 2 || H > 8)) {
+    const g0 = floors[0].geom;
+    const { n: inward, toUV } = roadFrame(ring, inp.roadEdge!);
+    let P = 0, facing = 0;
+    for (const poly of g0) {
+      const r = poly[0];
+      for (let i = 0; i < r.length - 1; i++) {
+        const p = r[i] as Pt, q = r[i + 1] as Pt;
+        P += Math.hypot(q[0] - p[0], q[1] - p[1]);
+        const [pu, pv] = toUV(p), [qu, qv] = toUV(q);
+        if (Math.abs(qv - pv) >= Math.abs(qu - pu)) continue; // not roughly parallel to the road
+        const m: Pt = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        const probe: Pt = [m[0] - inward[0] * 0.05, m[1] - inward[1] * 0.05]; // a step toward the road
+        if (inside(probe, g0)) continue; // wall faces away from the road
+        if (Math.max(pv, qv) <= 20) facing += Math.abs(qu - pu);
+      }
+    }
+    const pass53 = facing > P / 8;
+    const needFront = floors.length > 3 ? 12 : 6;
+    const pass526 = minRoad >= needFront - TOL && frontage >= P / 6;
+    add('Front open space',
+      `cl.53: road-side wall ≤ 20 m from the road and > 1/8 of perimeter (${n(P / 8, 1)} m); else cl.52(6): ≥ ${needFront} m deep front space`,
+      pass53 ? `road-side wall ${n(facing, 1)} m within 20 m (cl.53 applies)` : `road-side wall ${n(facing, 1)} m; front space ${n(minRoad, 1)} m deep, frontage ${n(frontage, 1)} m vs ${n(P / 6, 1)} m`,
+      'BCO 2544 cl.52(6) / cl.53', pass53 || pass526);
   }
 
   // Open space = plot − ground floor (conservative). Required = strictest rule.
