@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+*.key
+.vercel/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+BRIEF.md

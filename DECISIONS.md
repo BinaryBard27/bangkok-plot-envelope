@@ -1,0 +1,92 @@
+# DECISIONS.md — judgment calls
+
+Format per entry: Decision · Options considered · Why · What I'd do with more time
+
+## 2026-12-11 — Deadline left as TBD in CONTEXT.md
+- Options: (a) start the clock to get a real start time; (b) leave TBD until the user says yes.
+- Chose (b): server confirms the clock is not running, and start_assignment is irreversible and needs the user's explicit yes.
+- More time: n/a — fill in right after start.
+
+## 2026-12-11 — BRIEF.md not created yet
+- The full brief is only returned by start_assignment; creating BRIEF.md now would mean inventing or paraphrasing it, and it must be word for word.
+
+## 2026-12-11 — BRIEF.md content boundaries
+- Saved the brief from "# Generalist Assignment" through "What happens next" word for word.
+- Left out the server's "Your clock" block because it contains the access key and the personal PDF link (which embeds the key). The times from it are in CONTEXT.md.
+
+## 2026-12-11 — Own submit deadline 15:00 IST on 13 Dec
+- Options: submit right at the deadline vs. keep a buffer.
+- Chose ~4h buffer for link checks (the server rejects links that need sign-in) and resubmits. User can change it.
+
+## 2026-12-11 — Which Bangkok plan to model: 2013 plan (in force), not the 4th-revision draft
+- Options: (a) 2013 ministerial-regulation plan; (b) 4th revision draft (2026 posting version); (c) both, with a toggle.
+- Why (a) first: the evidence (RULES.md "Plan in force") says the draft is not enacted, and the 2562 Act keeps old plans in force until replaced. A developer's question is "what can I build now".
+- Caveat: still PROVISIONAL until the primary pages are read directly (403 blocks).
+- More time: (c) — add the draft rules as a comparison layer, since a developer buying now may build under the new plan.
+
+## 2026-12-11 — Plan in force confirmed: 2013 (no longer provisional for s.111)
+- The user verified s.111 para 1 in the Royal Gazette (Vol. 136 Part 71 Kor p.69). The draft's status remains secondary-sourced.
+
+## 2026-12-11 — Source copy of the 2013 plan text: ASA-hosted gazette PDF
+- Options: (a) wait for ratchakitcha access; (b) use the ASA copy of the gazette PDF (same page headers: Vol. 130 Part 41 Kor, 16 May 2013).
+- Chose (b) so the work could continue. It is a reproduction of the primary document, not a summary. Still to do: the user spot-checks the same pages on ratchakitcha in a browser.
+
+## 2026-12-11 — Not proposing plots until zone and right-of-way can be verified
+- The zone map is unreachable to the agent, and OSM has no width tags. Proposing "ย.10 plots" now would mean guessing.
+- More time: get the BMA zone GIS layer so the tool can look up a plot's zone automatically.
+
+## 2026-12-11 — Zone is a user dropdown (ย.8 / ย.9 / ย.10)
+- Options: automatic lookup from the BMA zone GIS layer; hard-coding one zone; a dropdown.
+- Chose a dropdown. The BMA zone map is down (agent: 403 or no connection; user: down in Chrome). FAR/OSR per zone come from cl.15–17.
+- More time: automatic lookup from the BMA zone layer once it is reachable.
+
+## 2026-12-11 — Example plot: Soi Ratchadaphisek 19, ~872 sq wah (~3,488 m²), ย.9
+- The zone is LISTING-SOURCED (a land listing). Its FAR 7:1 matches cl.16, but it is not verified on the BMA map.
+- Implication: full FAR is ~24,400 m² > 10,000 m², so the soi's right-of-way decides whether a high-rise or extra-large building is allowed at all (MR33 cl.2).
+
+## 2026-12-11 — Road width = user input (เขตทาง) with a measured default
+- OSM has no width tags, and OSM width would be the carriageway, not the right-of-way. The default for the example plot is still TBD and must be measured.
+
+## 2026-12-11 — Building-control sources: ASA consolidated texts of MR33 and MR55
+- The Royal Gazette originals are blocked (403). The ASA consolidated copies footnote every amendment (MR42, 50, 58, 61, 66, 68), which is what the current law needs anyway.
+- Risk: a consolidation error. More time: spot-check cl.2, 4 and 6 of MR33 and cl.41, 44 and 50 of MR55 against the gazette in a browser.
+
+## 2026-12-11 — "Road width vs building size" rule: MR33 cl.2, not the 2013 plan
+- The 2013 plan text has no 23 m / 10,000 m² residential road rule for brown zones. MR33 cl.2 does, and the test is high-rise OR extra-large, not AND as the news put it.
+
+## 2026-12-11 — MR55 cl.41 re-checked
+- For buildings > 2 storeys / > 8 m there is one < 10 m band (6 m from the centreline). The < 6 m → 3 m-from-centreline rule is para 1 (any building) and never binds a condo. No change to the formula.
+
+## 2026-12-11 — Open space: apply every rule and use the strictest (user decision)
+- O1 city-plan OSR × GFA (+ 50 % permeable), O2 MR33 30 % of land (high-rise/XL), O3 MR55 30 % of the largest floor, O4 BMA ordinance cl.52(1) 30 % of land.
+- Why: the legal precedence between the BMA ordinance and the MRs is unchecked, and "strictest wins" is safe for a pre-architect feasibility tool.
+
+## 2026-12-11 — FAR bonuses (2013 plan cl.51–57) out of scope (user decision)
+
+## 2026-12-11 — BMA Building Control Ordinance 2544 included (timeboxed 30 min)
+- Adds 30 % of land as open space for all residential (cl.52(1)), a front open space of 6 m / 12 m (cl.52(6)) or the cl.53 alternative, 1 m / 2 m clearance all round (cl.55), and side openings at 2 m / 3 m (cl.54).
+- Not done: checking amendments to the ordinance; the 1/6-perimeter continuity rule is approximated.
+
+## 2026-12-11 — Tech plan (TECH-PLAN.md)
+- Vite + TS, MapLibre + deck.gl, terra-draw, Clipper2, OSM/Overture buildings, static deploy. The envelope is computed as floor slices of "plot − union of per-edge strips".
+- Options considered: Cesium + Google 3D Tiles (needs an API key, heavier); Three.js custom layer (more work than deck.gl extrusions); a straight-skeleton envelope (elegant, but it can't express height-dependent, per-edge rules as simply as slices).
+- More time: Google Photorealistic 3D Tiles for the context; a true sloped top surface instead of 3 m steps.
+
+## 2026-12-12 — Skeleton: native MapLibre extrusions + turf now; deck.gl + Clipper2 deferred to the envelope step
+- Options: follow TECH-PLAN fully now (deck.gl overlay, Clipper2) vs. the minimum the skeleton needs.
+- Chose: OpenFreeMap's own `fill-extrusion` layer (it carries OSM `render_height`) for context buildings, and `@turf/area` for area. TECH-PLAN's deck.gl/Clipper2 choices still stand for envelope slices and setback strips; adding them now would be unused weight before the 10 am goal.
+- turf vs Clipper2 for geometry: turf for measures (area, kinks); Clipper2 still planned for robust offsets/booleans (turf's buffer is weaker on concave plots). To be confirmed in the TECH-PLAN §7 spike.
+- More time: compare OSM vs Overture heights around the site (TECH-PLAN spike).
+
+## 2026-12-12 — Map centre: OSM way 256832946 "ซอยรัชดาภิเษก 19"
+- Nominatim returns one tertiary way (13.79897 N, 100.57413 E), Din Daeng, next to MRT Ratchadaphisek. View centre nudged west to 100.5735, 13.799, zoom 16.6, pitch 60.
+- The example plot's exact boundary is unknown (listing only), so the user draws it.
+
+## 2026-12-12 — Area units: m², sq wah, and rai-ngan-wah
+- The brief asks for m² and sq wah. Rai-ngan-wah added because Thai land listings quote it (e.g. the example's 872 sq wah = 2-0-72). Cheap, no risk.
+
+## 2026-12-12 — BRIEF.md kept out of the public repo (user decision)
+- It's the assignment brief word for word. Adding it later is easy; removing it from public git history is not.
+
+## 2026-12-12 — Deploy tooling: gh CLI (winget) + `npx vercel` (user decision)
+- Neither CLI was installed or logged in. User logs in interactively; no tokens stored in the repo.
