@@ -89,7 +89,7 @@ function addEngineLayers() {
       'fill-extrusion-color': ['case', ['get', 'binds'], '#f2994a', '#2f80ed'],
       'fill-extrusion-base': ['get', 'base'],
       'fill-extrusion-height': ['get', 'top'],
-      'fill-extrusion-opacity': 0.22,
+      'fill-extrusion-opacity': 0.1,
     },
   });
   map.addSource('design', { type: 'geojson', data: EMPTY });
