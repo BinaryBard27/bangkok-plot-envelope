@@ -90,3 +90,30 @@ Format per entry: Decision · Options considered · Why · What I'd do with more
 
 ## 2026-12-12 — Deploy tooling: gh CLI (winget) + `npx vercel` (user decision)
 - Neither CLI was installed or logged in. User logs in interactively; no tokens stored in the repo.
+
+## 2026-12-12 — Building heights: OSM only; Overture comparison skipped (user decision)
+- Options: OSM `render_height` via OpenFreeMap tiles (already live); Overture Maps buildings (separate GeoParquet/PMTiles pipeline).
+- Why OSM: it is already in the key-free base tiles (no extra fetch, no build step, no licence mix), and it was checked live: the buildings around the site render in 3D with real heights (tallest in view 107 m). The context buildings are visual context only: no rule in the engine reads them, so height accuracy does not change any number the tool reports.
+- Risk: untagged buildings use the tiles' estimated default height. The footer says so.
+- More time: compare Overture heights for the blocks around Soi Ratchada 19 and switch if coverage is clearly better.
+
+## 2026-12-12 — Geometry library: Clipper (clipper-lib, integer, mm) instead of polygon-clipping
+- polygon-clipping crashed ("Unable to complete output ring") on the rotated-rectangle and 12-corner test plots: a float sweep-line robustness bug. Clipper works on integers (1 unit = 1 mm) and is the library TECH-PLAN asked for.
+- Used the Clipper 1 JS port (clipper-lib 6.4.2) rather than a Clipper2 port: same author and algorithm family, stable API, types on DefinitelyTyped. Every setback zone is widened by 2 mm so mm rounding can never put a vertex on the illegal side (tests assert ≥ setback for every vertex).
+- More time: Clipper2 (faster, newer) once a maintained JS port is vetted.
+
+## 2026-12-12 — 3D volume rendered with MapLibre fill-extrusion, not deck.gl
+- Each tier is a flat-topped prism (base, top), exactly what fill-extrusion draws. One GeoJSON source, setData on change. deck.gl would add ~1 MB for no visual gain at this stage.
+
+## 2026-12-12 — Engine modelling choices
+- Two cases are always computed: low-rise (< 23 m, < 10,000 m² total and per floor; cl.41 road + cl.50 3 m sides) and high-rise (MR33 cl.4 6 m all round; road test MR33 cl.2; ≤ 30,000 m² if W < 18). The tool shows the case with the larger legal floor area. "High-rise gives more" is the "larger legal one" in the brief's sense.
+- Distance to the road (setback and height plane) is measured at right angles to the straight line through the chosen road edge, extended past the plot (MR55 cl.44 wording). Other edges use the exact "within d of the segment" zone (capsule), so concave plots and reflex corners are handled correctly (the L-shape test shows the rounded inner corner).
+- Height plane: each 3 m floor must satisfy it at its top (h_top ≤ 2(W + s)), so tiers step back floor by floor; consecutive identical floors merge into one tier.
+- Low-rise side setback fixed at 3 m (building assumed > 9 m, i.e. ≥ 4 floors). A ≤ 3-storey variant (2 m) is not modelled.
+- Open space = max(O1 OSR × GFA, O2 30 % land if high-rise, O3 30 % largest floor, O4 BCO 30 % land), as already decided. O4 is included although the brief's list named only MR55, MR33 and the zone OSR: it was a recorded user decision (strictest of four).
+- Every floor's area is capped at max ground coverage (plot − required open space). This is conservative: it treats every floor as if it stood over the ground floor.
+- NOT yet modelled: BCO cl.52(6) 12 m front open space / cl.53 alternative; two-road cases (cl.45/46); FAR bonuses; parking; EIA.
+- Road right-of-way default 8 m is a PLACEHOLDER: the user's brief left the measured width blank ("__ m"). Labelled in the UI.
+
+## 2026-12-12 — Example plot for testing is illustrative
+- The listing gives only the area (~872 sq wah). The e2e test draws a 62 × 56.3 m plot on the north side of the soi way (OSM 256832946), ≈ 3,490 m². It is not the surveyed boundary.
