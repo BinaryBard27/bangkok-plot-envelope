@@ -48,6 +48,7 @@ async function shot(label) {
 }
 
 await page.fill('#in-w', '10');
+await page.waitForTimeout(400); // recompute runs on the next animation frame
 console.log('W10', JSON.stringify(await summary()));
 for (const [id, label] of [['tower', 'design-1-podium-tower-W10'], ['slab', 'design-2-slab-W10'], ['court', 'design-3-courtyard-W10']]) {
   await page.click(`.tab[data-id="${id}"]`);
@@ -56,7 +57,9 @@ for (const [id, label] of [['tower', 'design-1-podium-tower-W10'], ['slab', 'des
   console.log(label, t);
 }
 await page.fill('#in-w', '8');
+await page.waitForTimeout(400);
 await page.click('.tab[data-id="tower"]');
+await page.waitForTimeout(200);
 console.log('W8', JSON.stringify(await summary()));
 await shot('design-1-podium-tower-W8-FAILS');
 const red = await page.evaluate(() => [...document.querySelectorAll('table.check tr.fail')].map((r) => r.innerText.replace(/\s+/g, ' ')));

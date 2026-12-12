@@ -95,7 +95,7 @@ await panelSane('after self-crossing attempt');
 
 // ---- 8. 22 corners (star-ish)
 const star = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * 2 * Math.PI, r = i % 2 ? 32 : 40; return site(40 + r * Math.cos(a), 40 + r * Math.sin(a)); });
-await drawLL(star, { center: site(40, 40), zoom: 18, pitch: 0, bearing: 0 });
+await drawLL(star, { center: site(40, 40), zoom: 19, pitch: 0, bearing: 0 }); // corners ≥ 20 px apart
 const st = await page.evaluate(() => window.__draw.getSnapshot().filter((f) => f.geometry.type === 'Polygon').map((f) => f.geometry.coordinates[0].length - 1));
 log('22-corner plot drawn', st[0] >= 20, `corners ${st}`);
 await panelSane('22-corner plot');
