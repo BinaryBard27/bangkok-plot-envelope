@@ -215,6 +215,7 @@ map.on('style.load', () => {
   // terra-draw re-orders / re-winds the ring when a polygon is closed, so "the first edge drawn" is found by
   // matching the first two clicked corners against the stored ring (LESSONS.md).
   let firstClicks: Pt[] = [];
+  let suppressEdgePickUntil = 0;
   map.on('click', (e) => {
     if (draw.getMode() === 'polygon' && firstClicks.length < 2) firstClicks.push([e.lngLat.lng, e.lngLat.lat]);
   });
@@ -237,6 +238,8 @@ map.on('style.load', () => {
       if (old.length) draw.removeFeatures(old);
       state.roadEdge = edgeMatching(readPolygon() ?? [], firstClicks);
       firstClicks = [];
+      // The closing click also reaches the map's click handler after the mode switch: ignore it.
+      suppressEdgePickUntil = performance.now() + 400;
       setMode('static');
     }
     currentLL = readPolygon();
@@ -245,8 +248,10 @@ map.on('style.load', () => {
 
   // Click an edge to make it the road edge (only when not drawing / editing).
   map.on('click', (e) => {
-    if (draw.getMode() !== 'static' || !currentLL) return;
+    if (draw.getMode() !== 'static' || !currentLL || performance.now() < suppressEdgePickUntil) return;
     const p = e.point;
+    // A click on a corner touches two edges: ambiguous, so ignore it.
+    if (currentLL.some((c) => { const q = map.project(c as [number, number]); return Math.hypot(q.x - p.x, q.y - p.y) < 12; })) return;
     let best = -1, bestD = 25; // px
     currentLL.forEach((a, i) => {
       const b = currentLL![(i + 1) % currentLL!.length];
